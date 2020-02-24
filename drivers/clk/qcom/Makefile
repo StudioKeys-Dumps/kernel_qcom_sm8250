@@ -137,6 +137,8 @@ obj-$(CONFIG_SM_GCC_4450) += gcc-sm4450.o
 
 obj-$(CONFIG_SM_GCC_6115) += gcc-sm6115.o
 
+obj-$(CONFIG_SM_GCC_8250) += gcc-sm8250.o
+
 obj-$(CONFIG_SM_GCC_8350) += gcc-sm8350.o
 
 obj-$(CONFIG_SM_GCC_ALOR) += gcc-alor.o
