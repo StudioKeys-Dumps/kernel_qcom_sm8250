@@ -157,6 +157,8 @@ obj-$(CONFIG_SM_GPUCC_4450) += gpucc-sm4450.o
 
 obj-$(CONFIG_SM_GPUCC_6115) += gpucc-sm6115.o
 
+obj-$(CONFIG_SM_GPUCC_8250) += gpucc-sm8250.o
+
 obj-$(CONFIG_SM_GPUCC_8350) += gpucc-sm8350.o
 
 obj-$(CONFIG_SM_GPUCC_CANOE) += gpucc-canoe.o
