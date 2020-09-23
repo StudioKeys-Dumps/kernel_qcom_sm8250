@@ -195,6 +195,7 @@ obj-$(CONFIG_SM_VIDEOCC_CHORA) += videocc-chora.o
 
 obj-$(CONFIG_SM_VIDEOCC_SUN) += videocc-sun.o
 
+obj-$(CONFIG_SM_VIDEOCC_8250) += videocc-sm8250.o
 obj-$(CONFIG_SPMI_PMIC_CLKDIV) += clk-spmi-pmic-div.o
 
 obj-$(CONFIG_SXR_CAMCC_PIKACHU) += camcc-pikachu.o
