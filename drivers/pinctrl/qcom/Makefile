@@ -38,6 +38,8 @@ obj-$(CONFIG_PINCTRL_MALABAR) += pinctrl-malabar.o
 
 obj-$(CONFIG_PINCTRL_DIREWOLF) += pinctrl-direwolf.o
 
+obj-$(CONFIG_PINCTRL_KONA) += pinctrl-kona.o
+
 obj-$(CONFIG_PINCTRL_LEMANS) += pinctrl-lemans.o
 
 obj-$(CONFIG_PINCTRL_X1E80100) += pinctrl-x1e80100.o
