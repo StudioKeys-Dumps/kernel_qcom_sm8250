@@ -107,6 +107,8 @@ obj-$(CONFIG_SM_DEBUGCC_CANOE) += debugcc-canoe.o
 
 obj-$(CONFIG_SM_DEBUGCC_CHORA) += debugcc-chora.o
 
+obj-$(CONFIG_SM_DEBUGCC_8250) += debugcc-sm8250.o
+obj-$(CONFIG_SM_NPUCC_8250) += npucc-sm8250.o
 obj-$(CONFIG_SM_DEBUGCC_KHAJE) += debugcc-khaje.o
 
 obj-$(CONFIG_SM_DEBUGCC_MALABAR) += debugcc-malabar.o
