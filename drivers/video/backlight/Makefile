@@ -2,5 +2,6 @@
 
 ccflags-y += -I$(src)
 
+obj-$(CONFIG_BACKLIGHT_KTZ8866) += ktz8866.o
 obj-$(CONFIG_BACKLIGHT_QCOM_SPMI_WLED) += qcom-spmi-wled.o
 
