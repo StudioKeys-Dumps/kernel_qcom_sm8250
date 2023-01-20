@@ -10,6 +10,14 @@ menu "Backlight & LCD device support"
 # Backlight
 #
 
+config BACKLIGHT_KTZ8866
+	tristate "Backlight Driver for Kinetic KTZ8866"
+	depends on I2C
+	select REGMAP_I2C
+	help
+	  If you have a KTZ8866 driver chip used as a backlight driver,
+	  say Y to enable it.
+
 config BACKLIGHT_QCOM_SPMI_WLED
         tristate "Qualcomm Technologies, Inc. WLED Driver"
         select REGMAP
