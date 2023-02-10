@@ -16,6 +16,8 @@ obj-$(CONFIG_PHY_QCOM_UFS_V4_KHAJE) += phy-qcom-ufs-qmp-v4-khaje.o
 
 obj-$(CONFIG_PHY_QCOM_UFS_V4_LAHAINA) += phy-qcom-ufs-qmp-v4-lahaina.o
 
+obj-$(CONFIG_PHY_QCOM_UFS_V4_KONA) += phy-qcom-ufs-qmp-v4-kona.o
+
 obj-$(CONFIG_PHY_QCOM_UFS_V3) += phy-qcom-ufs-qmp-v3-660.o
 
 obj-$(CONFIG_PHY_QCOM_UFS_V4_SUN) += phy-qcom-ufs-qmp-v4-sun.o
