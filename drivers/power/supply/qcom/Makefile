@@ -18,6 +18,8 @@ obj-$(CONFIG_QPNP_FG_GEN3) += qpnp-fg-gen3-main.o
 qpnp-fg-gen3-main-objs += qpnp-fg-gen3.o fg-memif.o fg-util.o pmic-voter.o battery-profile-loader.o
 obj-$(CONFIG_QPNP_FG_GEN4) += qpnp-fg-gen4-main.o
 qpnp-fg-gen4-main-objs += qpnp-fg-gen4.o fg-alg.o fg-memif.o fg-util.o battery-profile-loader.o
+obj-$(CONFIG_QPNP_QNOVO5) += qpnp-qnovo5-main.o
+qpnp-qnovo5-main-objs += qpnp-qnovo5.o battery.o pmic-voter.o smb5-lib.o smb5-iio.o schgm-flash.o storm-watch.o step-chg-jeita.o battery-profile-loader.o
 obj-$(CONFIG_QPNP_SMBLITE) += qpnp-smblite-main.o
 qpnp-smblite-main-objs += step-chg-jeita.o battery.o qpnp-smblite.o smblite-lib.o pmic-voter.o storm-watch.o battery-profile-loader.o schgm-flashlite.o smblite-iio.o smbx-get-chan.o smblite-remote-bms.o
 
