@@ -1640,6 +1640,11 @@ static const struct regmap_config disp_cc_sm8250_regmap_config = {
 	.fast_io	= true,
 };
 
+static struct critical_clk_offset critical_clk_list[] = {
+	{ .offset = 0x8000, .mask = BIT(4) },
+	{ .offset = 0x605c, .mask = BIT(0) },
+};
+
 static struct qcom_cc_desc disp_cc_sm8250_desc = {
 	.config = &disp_cc_sm8250_regmap_config,
 	.clks = disp_cc_sm8250_clocks,
@@ -1650,6 +1655,8 @@ static struct qcom_cc_desc disp_cc_sm8250_desc = {
 	.num_resets = ARRAY_SIZE(disp_cc_sm8250_resets),
 	.gdscs = disp_cc_sm8250_gdscs,
 	.num_gdscs = ARRAY_SIZE(disp_cc_sm8250_gdscs),
+	.critical_clk_en = critical_clk_list,
+	.num_critical_clk = ARRAY_SIZE(critical_clk_list),
 };
 
 static const struct of_device_id disp_cc_sm8250_match_table[] = {
@@ -1783,6 +1790,9 @@ static int disp_cc_sm8250_probe(struct platform_device *pdev)
 	if (IS_ERR(regmap))
 		return PTR_ERR(regmap);
 
+	ret = register_qcom_clks_pm(pdev, true, &disp_cc_sm8250_desc);
+	if (ret)
+		dev_err(&pdev->dev, "Failed to register for pm ops\n");
 
 	ret = disp_cc_sm8250_fixup(pdev, regmap);
 	if (ret)
