@@ -2032,6 +2032,7 @@ static struct qcom_icc_node qnm_snoc_cnoc = {
 static struct qcom_icc_bcm bcm_acv = {
 	.name = "ACV",
 	.voter_idx = 0,
+	.enable_mask = BIT(3),
 	.num_nodes = 1,
 	.nodes = { &ebi },
 };
