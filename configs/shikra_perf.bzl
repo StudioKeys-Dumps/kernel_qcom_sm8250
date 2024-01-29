@@ -193,6 +193,7 @@ shikra_perf_config = {
     "CONFIG_QCOM_WATCHDOG_PET_TIME": "9360",
     "CONFIG_QCOM_WATCHDOG_WAKEUP_ENABLE": "y",
     "CONFIG_QCOM_WDT_CORE": "m",
+    "CONFIG_QPNP_PMIC_VOTER": "m",
     "CONFIG_QPNP_QG": "m",
     "CONFIG_QPNP_SMBLITE": "m",
     "CONFIG_QRTR": "m",
