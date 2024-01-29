@@ -1,5 +1,18 @@
 def register_modules(registry):
     registry.register(
+        name = "drivers/power/supply/qcom/pmic-voter",
+        out = "pmic-voter.ko",
+        config = "CONFIG_QPNP_PMIC_VOTER",
+        srcs = [
+            # do not sort
+            "drivers/power/supply/qcom/pmic-voter.c",
+        ],
+        deps = [
+            # do not sort
+        ],
+    )
+
+    registry.register(
         name = "drivers/power/supply/qcom/qpnp-smb5-main",
         out = "qpnp-smb5-main.ko",
         config = "CONFIG_QPNP_SMB5",
@@ -17,7 +30,6 @@ def register_modules(registry):
             "drivers/power/supply/qcom/step-chg-jeita.c",
             "drivers/power/supply/qcom/battery.c",
             "drivers/power/supply/qcom/smb5-lib.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
             "drivers/power/supply/qcom/battery-profile-loader.c",
             "drivers/power/supply/qcom/smb5-iio.c",
             "drivers/power/supply/qcom/smbx-get-chan.c",
@@ -26,6 +38,7 @@ def register_modules(registry):
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
             "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
             "drivers/spmi/spmi-pmic-arb",
         ],
@@ -50,11 +63,11 @@ def register_modules(registry):
             "drivers/power/supply/qcom/fg-alg.c",
             "drivers/power/supply/qcom/fg-memif.c",
             "drivers/power/supply/qcom/fg-util.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
             "drivers/power/supply/qcom/battery-profile-loader.c",
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
             "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
             "drivers/spmi/spmi-pmic-arb",
             "drivers/platform/msm/qpnp-revid",
@@ -77,7 +90,6 @@ def register_modules(registry):
             "drivers/power/supply/qcom/schgm-flash.h",
             "drivers/power/supply/qcom/qpnp-qnovo5.c",
             "drivers/power/supply/qcom/battery.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
             "drivers/power/supply/qcom/smb5-lib.c",
             "drivers/power/supply/qcom/smb5-iio.c",
             "drivers/power/supply/qcom/schgm-flash.c",
@@ -87,6 +99,7 @@ def register_modules(registry):
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
             "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
             "drivers/spmi/spmi-pmic-arb",
         ],
@@ -99,10 +112,10 @@ def register_modules(registry):
         srcs = [
             # do not sort
             "drivers/power/supply/qcom/smb1390-charger-psy.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
         ],
     )
 
@@ -130,7 +143,6 @@ def register_modules(registry):
             "drivers/power/supply/qcom/battery-profile-loader.h",
             "drivers/power/supply/qcom/qpnp-qg.c",
             "drivers/power/supply/qcom/battery-profile-loader.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
             "drivers/power/supply/qcom/qg-util.c",
             "drivers/power/supply/qcom/qg-soc.c",
             "drivers/power/supply/qcom/qg-sdam.c",
@@ -140,6 +152,7 @@ def register_modules(registry):
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
             "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
             "drivers/spmi/spmi-pmic-arb",
         ],
@@ -152,10 +165,10 @@ def register_modules(registry):
         srcs = [
             # do not sort
             "drivers/power/supply/qcom/smb1398-charger.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
         ],
     )
 
@@ -166,10 +179,10 @@ def register_modules(registry):
         srcs = [
             # do not sort
             "drivers/power/supply/qcom/smb1355-charger.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
         ],
     )
 
@@ -193,7 +206,6 @@ def register_modules(registry):
             "drivers/power/supply/qcom/battery.c",
             "drivers/power/supply/qcom/qpnp-smblite.c",
             "drivers/power/supply/qcom/smblite-lib.c",
-            "drivers/power/supply/qcom/pmic-voter.c",
             "drivers/power/supply/qcom/storm-watch.c",
             "drivers/power/supply/qcom/battery-profile-loader.c",
             "drivers/power/supply/qcom/schgm-flashlite.c",
@@ -203,6 +215,7 @@ def register_modules(registry):
         ],
         deps = [
             # do not sort
+            "drivers/power/supply/qcom/pmic-voter",
             "drivers/soc/qcom/slate_events_bridge",
         ],
     )

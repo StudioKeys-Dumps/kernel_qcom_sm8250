@@ -226,6 +226,7 @@ bengal_le_config = {
     "CONFIG_QCOM_WCNSS_PIL": "n",
     "CONFIG_QCOM_WDOG_BITE_EARLY_PANIC": "n",
     "CONFIG_QCOM_WDT_CORE": "m",
+    "CONFIG_QPNP_PMIC_VOTER": "m",
     "CONFIG_QPNP_QG": "m",
     "CONFIG_QPNP_SMB5": "m",
     "CONFIG_QPNP_SMBLITE": "m",

@@ -2,29 +2,31 @@
 
 ccflags-y += -I$(src)
 
+obj-$(CONFIG_QPNP_PMIC_VOTER) += pmic-voter.o
+
 obj-$(CONFIG_QPNP_SMB5) += qpnp-smb5-main.o
-qpnp-smb5-main-objs += storm-watch.o step-chg-jeita.o battery.o smb5-lib.o pmic-voter.o battery-profile-loader.o smb5-iio.o smbx-get-chan.o qpnp-smb5.o schgm-flash.o
+qpnp-smb5-main-objs += storm-watch.o step-chg-jeita.o battery.o smb5-lib.o battery-profile-loader.o smb5-iio.o smbx-get-chan.o qpnp-smb5.o schgm-flash.o
 
 obj-$(CONFIG_QPNP_QG) += qcom-qpnp-qg.o
-qcom-qpnp-qg-objs += qpnp-qg.o battery-profile-loader.o pmic-voter.o qg-util.o qg-soc.o qg-sdam.o qg-battery-profile.o qg-profile-lib.o fg-alg.o
+qcom-qpnp-qg-objs += qpnp-qg.o battery-profile-loader.o qg-util.o qg-soc.o qg-sdam.o qg-battery-profile.o qg-profile-lib.o fg-alg.o
 
 obj-$(CONFIG_SMB1398_CHARGER) += qcom-smb1398-charger.o
-qcom-smb1398-charger-objs += smb1398-charger.o pmic-voter.o
+qcom-smb1398-charger-objs += smb1398-charger.o
 
 obj-$(CONFIG_SMB1355_SLAVE_CHARGER) += qcom-smb1355-charger.o
-qcom-smb1355-charger-objs += smb1355-charger.o pmic-voter.o
+qcom-smb1355-charger-objs += smb1355-charger.o
 
 obj-$(CONFIG_QPNP_FG_GEN3) += qpnp-fg-gen3-main.o
-qpnp-fg-gen3-main-objs += qpnp-fg-gen3.o fg-memif.o fg-util.o pmic-voter.o battery-profile-loader.o
+qpnp-fg-gen3-main-objs += qpnp-fg-gen3.o fg-memif.o fg-util.o battery-profile-loader.o
 obj-$(CONFIG_QPNP_FG_GEN4) += qpnp-fg-gen4-main.o
-qpnp-fg-gen4-main-objs += qpnp-fg-gen4.o fg-alg.o fg-memif.o fg-util.o pmic-voter.o battery-profile-loader.o
+qpnp-fg-gen4-main-objs += qpnp-fg-gen4.o fg-alg.o fg-memif.o fg-util.o battery-profile-loader.o
 obj-$(CONFIG_QPNP_QNOVO5) += qpnp-qnovo5-main.o
-qpnp-qnovo5-main-objs += qpnp-qnovo5.o battery.o pmic-voter.o smb5-lib.o smb5-iio.o schgm-flash.o storm-watch.o step-chg-jeita.o battery-profile-loader.o
+qpnp-qnovo5-main-objs += qpnp-qnovo5.o battery.o smb5-lib.o smb5-iio.o schgm-flash.o storm-watch.o step-chg-jeita.o battery-profile-loader.o
 obj-$(CONFIG_QPNP_SMBLITE) += qpnp-smblite-main.o
-qpnp-smblite-main-objs += step-chg-jeita.o battery.o qpnp-smblite.o smblite-lib.o pmic-voter.o storm-watch.o battery-profile-loader.o schgm-flashlite.o smblite-iio.o smbx-get-chan.o smblite-remote-bms.o
+qpnp-smblite-main-objs += step-chg-jeita.o battery.o qpnp-smblite.o smblite-lib.o storm-watch.o battery-profile-loader.o schgm-flashlite.o smblite-iio.o smbx-get-chan.o smblite-remote-bms.o
 
 obj-$(CONFIG_QTI_QBG) += qti-qbg-main.o
 qti-qbg-main-objs += qti-qbg.o qbg-sdam.o qbg-battery-profile.o battery-profile-loader.o
 
 obj-$(CONFIG_SMB1390_CHARGE_PUMP_PSY) += qcom-smb1390-charger.o
-qcom-smb1390-charger-objs += smb1390-charger-psy.o pmic-voter.o
+qcom-smb1390-charger-objs += smb1390-charger-psy.o
