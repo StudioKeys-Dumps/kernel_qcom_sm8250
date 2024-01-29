@@ -39,6 +39,7 @@ proxy-consumer.ko
 rpmh-regulator.ko
 stub-regulator.ko
 spmi-pmic-arb.ko
+pmic-voter.ko
 qpnp-smb5-main.ko
 qpnp-fg-gen4-main.ko
 qpnp-qnovo5-main.ko
