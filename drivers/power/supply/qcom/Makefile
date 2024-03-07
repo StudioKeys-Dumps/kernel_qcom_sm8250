@@ -16,6 +16,7 @@ qcom-smb1355-charger-objs += smb1355-charger.o pmic-voter.o
 
 obj-$(CONFIG_QPNP_FG_GEN3) += qpnp-fg-gen3-main.o
 qpnp-fg-gen3-main-objs += qpnp-fg-gen3.o fg-memif.o fg-util.o pmic-voter.o battery-profile-loader.o
+obj-$(CONFIG_QPNP_FG_GEN4)		+= qpnp-fg-gen4.o fg-memif.o fg-util.o fg-alg.o pmic-voter.o
 obj-$(CONFIG_QPNP_SMBLITE) += qpnp-smblite-main.o
 qpnp-smblite-main-objs += step-chg-jeita.o battery.o qpnp-smblite.o smblite-lib.o pmic-voter.o storm-watch.o battery-profile-loader.o schgm-flashlite.o smblite-iio.o smbx-get-chan.o smblite-remote-bms.o
 
