@@ -2,6 +2,7 @@
 /*
  * Copyright (c) 2015, 2018, 2021 The Linux Foundation. All rights reserved.
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * Copyright (c) 2022-2024, Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
 
@@ -188,6 +189,9 @@ struct alpha_pll_config {
 	u32 status_val;
 	u32 status_mask;
 	u32 lock_det;
+	const u32 *custom_reg_offset;
+	const u32 *custom_reg_val;
+	size_t num_custom_reg;
 };
 
 extern const struct clk_ops clk_alpha_pll_ops;
