@@ -699,9 +699,9 @@ static int fg_gen4_get_battery_temp(struct fg_dev *fg, int *val)
 	return 0;
 }
 
-static int fg_gen4_tz_get_temp(void *data, int *temperature)
+static int fg_gen4_tz_get_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct fg_dev *fg = (struct fg_dev *)data;
+	struct fg_dev *fg = tz->devdata;
 	int rc, temp;
 
 	if (!temperature)
@@ -716,7 +716,7 @@ static int fg_gen4_tz_get_temp(void *data, int *temperature)
 	return rc;
 }
 
-static struct thermal_zone_of_device_ops fg_gen4_tz_ops = {
+static const struct thermal_zone_device_ops fg_gen4_tz_ops = {
 	.get_temp = fg_gen4_tz_get_temp,
 };
 
@@ -6337,8 +6337,8 @@ static int fg_gen4_probe(struct platform_device *pdev)
 			msoc, volt_uv, batt_temp, fg->batt_id_ohms);
 	}
 
-	fg->tz_dev = thermal_zone_of_sensor_register(fg->dev, 0, fg,
-							&fg_gen4_tz_ops);
+	fg->tz_dev = devm_thermal_of_zone_register(fg->dev, 0, fg,
+						    &fg_gen4_tz_ops);
 	if (IS_ERR_OR_NULL(fg->tz_dev)) {
 		rc = PTR_ERR(fg->tz_dev);
 		fg->tz_dev = NULL;
