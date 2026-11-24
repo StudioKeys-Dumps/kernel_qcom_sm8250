@@ -5792,8 +5792,8 @@ static void fg_gen4_post_init(struct fg_gen4_chip *chip)
 	fg_dbg(fg, FG_STATUS, "Disabled wakeable irqs for debug board\n");
 }
 
-static int fg_gen4_iio_of_xlate(struct iio_dev *indio_dev,
-					const struct of_phandle_args *iiospec)
+static int fg_gen4_iio_fwnode_xlate(struct iio_dev *indio_dev,
+					const struct fwnode_reference_args *iiospec)
 {
 	struct fg_gen4_chip *chip = iio_priv(indio_dev);
 	struct iio_chan_spec *iio_chan = chip->iio_chan;
@@ -6061,7 +6061,7 @@ static int fg_gen4_iio_write_raw(struct iio_dev *indio_dev,
 static const struct iio_info fg_gen4_iio_info = {
 	.read_raw	= fg_gen4_iio_read_raw,
 	.write_raw	= fg_gen4_iio_write_raw,
-	.of_xlate	= fg_gen4_iio_of_xlate,
+	.fwnode_xlate	= fg_gen4_iio_fwnode_xlate,
 };
 
 static int fg_gen4_init_iio_psy(struct fg_gen4_chip *chip,

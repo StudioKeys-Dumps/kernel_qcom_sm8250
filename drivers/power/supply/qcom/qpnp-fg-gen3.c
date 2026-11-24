@@ -3851,8 +3851,8 @@ static int fg_gen3_iio_write_raw(struct iio_dev *indio_dev,
 
 
 
-static int fg_gen3_iio_of_xlate(struct iio_dev *indio_dev,
-				const struct of_phandle_args *iiospec)
+static int fg_gen3_iio_fwnode_xlate(struct iio_dev *indio_dev,
+				const struct fwnode_reference_args *iiospec)
 {
 	struct fg_gen3_chip *chip = iio_priv(indio_dev);
 	struct iio_chan_spec *iio_chan = chip->iio_chan;
@@ -3869,7 +3869,7 @@ static int fg_gen3_iio_of_xlate(struct iio_dev *indio_dev,
 static const struct iio_info fg_gen3_iio_info = {
 	.read_raw	= fg_gen3_iio_read_raw,
 	.write_raw	= fg_gen3_iio_write_raw,
-	.of_xlate	= fg_gen3_iio_of_xlate,
+	.fwnode_xlate	= fg_gen3_iio_fwnode_xlate,
 };
 
 
