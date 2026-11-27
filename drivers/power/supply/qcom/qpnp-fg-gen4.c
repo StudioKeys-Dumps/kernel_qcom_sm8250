@@ -514,7 +514,14 @@ static int fg_gen4_get_batt_id(struct fg_gen4_chip *chip)
 	struct fg_dev *fg = &chip->fg;
 	int i, rc, batt_id_kohms;
 	u16 tmp = 0, bias_code = 0, delta = 0;
+	u32 forced_batt_id;
 	u8 val, bias_id = 0;
+
+	if (!of_property_read_u32(fg->dev->of_node, "qcom,fg-batt-id-ohms",
+				  &forced_batt_id)) {
+		fg->batt_id_ohms = forced_batt_id;
+		return 0;
+	}
 
 	if (chip->batt_id_chan)
 		return fg_get_batt_id_adc(chip, &fg->batt_id_ohms);
@@ -1850,7 +1857,9 @@ static int fg_gen4_get_batt_profile(struct fg_dev *fg)
 	const char *data;
 	int rc, len, avail_age_level = 0;
 
-	batt_node = of_find_node_by_name(node, "qcom,battery-data");
+	batt_node = of_parse_phandle(node, "qcom,battery-data", 0);
+	if (!batt_node)
+		batt_node = of_find_node_by_name(NULL, "qcom,battery-data");
 	if (!batt_node) {
 		pr_err("Batterydata not available\n");
 		return -ENXIO;

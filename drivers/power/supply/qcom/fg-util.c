@@ -1792,6 +1792,13 @@ bool is_chan_valid_fg_gen4(struct fg_gen4_chip *chip,
 		return false;
 
 	if (!chip->ext_iio_chans[chan]) {
+		if (of_property_match_string(chip->fg.dev->of_node,
+					     "io-channel-names",
+					     fg_gen4_ext_iio_chan_name[chan]) < 0) {
+			chip->ext_iio_chans[chan] = ERR_PTR(-ENODEV);
+			return false;
+		}
+
 		chip->ext_iio_chans[chan] = iio_channel_get(chip->fg.dev,
 						fg_gen4_ext_iio_chan_name[chan]);
 		if (IS_ERR(chip->ext_iio_chans[chan])) {
