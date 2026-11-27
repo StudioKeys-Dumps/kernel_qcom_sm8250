@@ -7824,7 +7824,9 @@ static void jeita_update_work(struct work_struct *work)
 	u16 addr;
 	u8 buff[2];
 
-	batt_node = of_find_node_by_name(node, "qcom,battery-data");
+	batt_node = of_parse_phandle(node, "qcom,battery-data", 0);
+	if (!batt_node)
+		batt_node = of_find_node_by_name(NULL, "qcom,battery-data");
 	if (!batt_node) {
 		smblib_err(chg, "Batterydata not available\n");
 		goto out;
