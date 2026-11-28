@@ -565,6 +565,7 @@ struct msm_geni_serial_port {
 	atomic_t check_wakeup_byte;
 	struct workqueue_struct *wakeup_irq_wq;
 	struct delayed_work wakeup_irq_dwork;
+	struct work_struct tx_resume_work;
 	struct completion wakeup_comp;
 	atomic_t flush_buffers;
 	struct ktermios *current_termios;
@@ -3576,8 +3577,9 @@ static void msm_geni_serial_start_rx(struct uart_port *uport)
 	start_rx_sequencer(&port->uport);
 }
 
-static void msm_geni_serial_set_manual_flow(bool enable,
-					struct msm_geni_serial_port *port)
+static void msm_geni_serial_set_manual_flow_state(bool enable,
+					struct msm_geni_serial_port *port,
+					bool update_err)
 {
 	u32 uart_manual_rfr = 0;
 
@@ -3599,7 +3601,8 @@ static void msm_geni_serial_set_manual_flow(bool enable,
 		UART_LOG_DBG(port->ipc_log_misc, port->uport.dev,
 			"%s: Manual Flow Enabled, HW Flow OFF rfr = 0x%x\n",
 			__func__, uart_manual_rfr);
-		msm_geni_update_uart_error_code(port, UART_ERROR_FLOW_OFF);
+		if (update_err)
+			msm_geni_update_uart_error_code(port, UART_ERROR_FLOW_OFF);
 	} else {
 		geni_write_reg(0, port->uport.membase,
 						SE_UART_MANUAL_RFR);
@@ -3613,6 +3616,12 @@ static void msm_geni_serial_set_manual_flow(bool enable,
 		if (port->uart_error == UART_ERROR_FLOW_OFF)
 			msm_geni_update_uart_error_code(port, UART_ERROR_DEFAULT);
 	}
+}
+
+static void msm_geni_serial_set_manual_flow(bool enable,
+					struct msm_geni_serial_port *port)
+{
+	msm_geni_serial_set_manual_flow_state(enable, port, true);
 }
 
 static int stop_rx_sequencer(struct uart_port *uport)
@@ -3665,7 +3674,7 @@ static int stop_rx_sequencer(struct uart_port *uport)
 		 * This is to prevent any rx data to come into the uart rx fifo
 		 * when stop_rx is being done.
 		 */
-		msm_geni_serial_set_manual_flow(false, port);
+		msm_geni_serial_set_manual_flow_state(false, port, false);
 		/*
 		 * Wait for the stale timeout to happen if there is any data
 		 * pending in the rx fifo.
@@ -4517,6 +4526,26 @@ static irqreturn_t msm_geni_serial_isr(int isr, void *dev)
 }
 
 /*
+ * msm_geni_tx_resume_work() - Kick pending UART TX queued while runtime suspended.
+ *
+ * @work: pointer to work structure
+ */
+static void msm_geni_tx_resume_work(struct work_struct *work)
+{
+	struct msm_geni_serial_port *port = container_of(work,
+			struct msm_geni_serial_port, tx_resume_work);
+	struct uart_port *uport = &port->uport;
+	unsigned long flags;
+
+	spin_lock_irqsave(&uport->lock, flags);
+	if (port->port_state == UART_PORT_OPEN && uport->state &&
+	    uport->state->port.tty && !kfifo_is_empty(&uport->state->port.xmit_fifo) &&
+	    !uart_tx_stopped(uport))
+		msm_geni_serial_start_tx(uport);
+	spin_unlock_irqrestore(&uport->lock, flags);
+}
+
+/*
  * msm_geni_wakeup_work() - Worker function invoked by wakeup isr,
  * powers on uart for data transfer and power off after
  * WAKEBYTE_TIMEOUT_MSEC(2secs)
@@ -4840,6 +4869,7 @@ static void msm_geni_serial_shutdown(struct uart_port *uport)
 		msm_port->rx_buf_idx = 0;
 	}
 	msm_port->port_state = UART_PORT_CLOSED_SHUTDOWN;
+	cancel_work_sync(&msm_port->tx_resume_work);
 	geni_capture_stop_time(&msm_port->se, msm_port->ipc_log_kpi, __func__,
 			       msm_port->uart_kpi, start_time, 0, 0);
 	UART_LOG_DBG(msm_port->ipc_log_misc, uport->dev, "%s: End %d\n", __func__, ret);
@@ -6344,6 +6374,7 @@ static int msm_geni_serial_port_init(struct platform_device *pdev,
 	init_completion(&dev_port->tx_xfer);
 
 	init_completion(&dev_port->wakeup_comp);
+	INIT_WORK(&dev_port->tx_resume_work, msm_geni_tx_resume_work);
 	platform_set_drvdata(pdev, dev_port);
 
 	/*
@@ -6554,6 +6585,7 @@ static void msm_geni_serial_remove(struct platform_device *pdev)
 		return;
 	if (port->wakeup_irq > 0)
 		destroy_workqueue(port->wakeup_irq_wq);
+	cancel_work_sync(&port->tx_resume_work);
 	if (!uart_console(&port->uport)) {
 		wakeup_source_unregister(port->geni_wake);
 		port->geni_wake = NULL;
@@ -6662,7 +6694,7 @@ static int msm_geni_serial_runtime_suspend(struct device *dev)
 	 * Avoid manual RFR FLOW ON for Out of band sleep(OBS).
 	 */
 	if (port->wakeup_byte && port->wakeup_irq)
-		msm_geni_serial_set_manual_flow(false, port);
+		msm_geni_serial_set_manual_flow_state(false, port, false);
 	/* If shutdown is in progress stop rx sequencer and
 	 * disable the clocks, don't check for wakeup byte.
 	 */
@@ -6843,6 +6875,18 @@ static int msm_geni_serial_runtime_resume(struct device *dev)
 	if (port->resuming_from_deep_sleep) {
 		msm_geni_serial_reconfigure_baud_rate(&port->uport);
 		port->resuming_from_deep_sleep = false;
+	}
+	if (!port->is_console && port->port_state == UART_PORT_OPEN &&
+	    port->uport.state) {
+		unsigned long flags;
+		bool has_pending;
+
+		spin_lock_irqsave(&port->uport.lock, flags);
+		has_pending = !kfifo_is_empty(&port->uport.state->port.xmit_fifo) &&
+			      !uart_tx_stopped(&port->uport);
+		spin_unlock_irqrestore(&port->uport.lock, flags);
+		if (has_pending)
+			queue_work(system_highpri_wq, &port->tx_resume_work);
 	}
 
 exit_runtime_resume:
