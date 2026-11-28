@@ -105,3 +105,5 @@ deferred-free-helper.ko
 msm_sharedmem.ko
 nvmem_qfprom.ko
 crypto-qti.ko
+qcom-vadc-common.ko
+qcom-spmi-adc5.ko
