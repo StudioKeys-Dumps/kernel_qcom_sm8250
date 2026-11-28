@@ -21,6 +21,7 @@
 #include "gdsc.h"
 #include "reset.h"
 #include "vdd-level-sm8150.h"
+#include "clk-pm.h"
 
 static DEFINE_VDD_REGULATORS(vdd_mm, VDD_HIGH + 1, 1, vdd_corner);
 
