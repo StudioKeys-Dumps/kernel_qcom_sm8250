@@ -51,7 +51,6 @@ def register_modules(registry):
         srcs = [
             # do not sort
             "drivers/power/supply/qcom/smb5-iio.h",
-            "drivers/power/supply/qcom/schgm-flash.h",
             "drivers/power/supply/qcom/step-chg-jeita.h",
             "drivers/power/supply/qcom/fg-alg.h",
             "drivers/power/supply/qcom/fg-core.h",
@@ -68,8 +67,6 @@ def register_modules(registry):
         deps = [
             # do not sort
             "drivers/power/supply/qcom/pmic-voter",
-            "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
-            "drivers/spmi/spmi-pmic-arb",
             "drivers/platform/msm/qpnp-revid",
         ],
     )
@@ -100,8 +97,6 @@ def register_modules(registry):
         deps = [
             # do not sort
             "drivers/power/supply/qcom/pmic-voter",
-            "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
-            "drivers/spmi/spmi-pmic-arb",
         ],
     )
 
