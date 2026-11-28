@@ -39,6 +39,21 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/pinctrl/qcom/pinctrl-kona",
+        out = "pinctrl-kona.ko",
+        config = "CONFIG_PINCTRL_KONA",
+        srcs = [
+            # do not sort
+            "drivers/pinctrl/qcom/pinctrl-kona.c",
+            "drivers/pinctrl/qcom/pinctrl-msm.h",
+        ],
+        deps = [
+            # do not sort
+            "drivers/pinctrl/qcom/pinctrl-msm",
+        ],
+    )
+
+    registry.register(
         name = "drivers/pinctrl/qcom/pinctrl-scuba",
         out = "pinctrl-scuba.ko",
         config = "CONFIG_PINCTRL_SCUBA",
