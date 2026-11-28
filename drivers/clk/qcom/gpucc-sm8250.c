@@ -354,7 +354,7 @@ static int gpu_cc_sm8250_probe(struct platform_device *pdev)
 	value = 0xf << CX_GMU_CBCR_WAKE_SHIFT | 0xf << CX_GMU_CBCR_SLEEP_SHIFT;
 	regmap_update_bits(regmap, 0x1098, mask, value);
 
-	ret = qcom_cc_really_probe(pdev, &gpu_cc_sm8250_desc, regmap);
+	ret = qcom_cc_really_probe(&pdev->dev, &gpu_cc_sm8250_desc, regmap);
 	if (ret) {
 		dev_err(&pdev->dev, "Failed to register GPU CC clocks\n");
 		return ret;
