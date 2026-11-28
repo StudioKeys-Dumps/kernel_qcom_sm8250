@@ -3751,11 +3751,10 @@ static const struct adsp_data kona_adsp_resource = {
 	.crash_reason_smem = 423,
 	.firmware_name = "adsp.mdt",
 	.pas_id = 1,
-	.has_aggre2_clk = false,
 	.auto_boot = true,
 	.ssr_name = "lpass",
 	.sysmon_name = "adsp",
-	.qmp_name = "adsp",
+	.load_state = "adsp",
 	.ssctl_id = 0x14,
 };
 
@@ -3763,11 +3762,10 @@ static const struct adsp_data kona_cdsp_resource = {
 	.crash_reason_smem = 601,
 	.firmware_name = "cdsp.mdt",
 	.pas_id = 18,
-	.has_aggre2_clk = false,
 	.auto_boot = true,
 	.ssr_name = "cdsp",
 	.sysmon_name = "cdsp",
-	.qmp_name = "cdsp",
+	.load_state = "cdsp",
 	.ssctl_id = 0x17,
 };
 
@@ -3775,11 +3773,10 @@ static const struct adsp_data kona_slpi_resource = {
 	.crash_reason_smem = 424,
 	.firmware_name = "slpi.mdt",
 	.pas_id = 12,
-	.has_aggre2_clk = false,
 	.auto_boot = false,
 	.ssr_name = "dsps",
 	.sysmon_name = "slpi",
-	.qmp_name = "slpi",
+	.load_state = "slpi",
 	.ssctl_id = 0x16,
 };
 
