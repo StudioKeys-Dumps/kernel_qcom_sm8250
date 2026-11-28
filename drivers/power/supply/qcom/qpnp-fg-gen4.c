@@ -701,7 +701,7 @@ static int fg_gen4_get_battery_temp(struct fg_dev *fg, int *val)
 
 static int fg_gen4_tz_get_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct fg_dev *fg = tz->devdata;
+	struct fg_dev *fg = thermal_zone_device_priv(tz);
 	int rc, temp;
 
 	if (!temperature)
@@ -6359,12 +6359,11 @@ exit:
 	return rc;
 }
 
-static int fg_gen4_remove(struct platform_device *pdev)
+static void fg_gen4_remove(struct platform_device *pdev)
 {
 	struct fg_gen4_chip *chip = dev_get_drvdata(&pdev->dev);
 
 	fg_gen4_cleanup(chip);
-	return 0;
 }
 
 static void fg_gen4_shutdown(struct platform_device *pdev)

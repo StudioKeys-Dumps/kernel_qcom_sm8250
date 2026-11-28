@@ -87,7 +87,7 @@
 #define USB_READY_VOTER		"USB_READY_VOTER"
 
 #define CLASS_ATTR_IDX_RO(_name, _func)  \
-static ssize_t _name##_show(struct class *c, struct class_attribute *attr, \
+static ssize_t _name##_show(const struct class *c, const struct class_attribute *attr, \
 			char *ubuf) \
 { \
 	return _func##_show(c, attr, ubuf); \
@@ -95,12 +95,12 @@ static ssize_t _name##_show(struct class *c, struct class_attribute *attr, \
 static CLASS_ATTR_RO(_name)
 
 #define CLASS_ATTR_IDX_RW(_name, _func)  \
-static ssize_t _name##_show(struct class *c, struct class_attribute *attr, \
+static ssize_t _name##_show(const struct class *c, const struct class_attribute *attr, \
 			char *ubuf) \
 { \
 	return _func##_show(c, attr, ubuf); \
 }; \
-static ssize_t _name##_store(struct class *c, struct class_attribute *attr, \
+static ssize_t _name##_store(const struct class *c, const struct class_attribute *attr, \
 			const char *ubuf, size_t count) \
 { \
 	return _func##_store(c, attr, ubuf, count); \
@@ -132,6 +132,11 @@ struct qnovo {
 	int			usb_present;
 	struct smb_charger	chg;
 };
+
+static struct qnovo *to_qnovo(const struct class *c)
+{
+	return (struct qnovo *)container_of_const(c, struct qnovo, qnovo_class);
+}
 
 #define qnovo_dbg(chip, reason, fmt, ...)				\
 	do {								\
@@ -641,7 +646,7 @@ static struct param_info params[] = {
 
 static struct attribute *qnovo_class_attrs[];
 
-static int __find_attr_idx(struct attribute *attr)
+static int __find_attr_idx(const struct attribute *attr)
 {
 	int i;
 
@@ -655,7 +660,7 @@ static int __find_attr_idx(struct attribute *attr)
 	return i;
 }
 
-static ssize_t version_show(struct class *c, struct class_attribute *attr,
+static ssize_t version_show(const struct class *c, const struct class_attribute *attr,
 			char *buf)
 {
 	return scnprintf(buf, PAGE_SIZE, "%d.%d\n",
@@ -663,10 +668,10 @@ static ssize_t version_show(struct class *c, struct class_attribute *attr,
 }
 static CLASS_ATTR_RO(version);
 
-static ssize_t ok_to_qnovo_show(struct class *c, struct class_attribute *attr,
+static ssize_t ok_to_qnovo_show(const struct class *c, const struct class_attribute *attr,
 			char *buf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	int val, cp_dis, not_ok =
 		get_effective_result(chip->not_ok_to_qnovo_votable);
 	struct votable *cp_disable_votable = find_votable("CP_DISABLE");
@@ -681,19 +686,19 @@ static ssize_t ok_to_qnovo_show(struct class *c, struct class_attribute *attr,
 }
 static CLASS_ATTR_RO(ok_to_qnovo);
 
-static ssize_t qnovo_enable_show(struct class *c, struct class_attribute *attr,
+static ssize_t qnovo_enable_show(const struct class *c, const struct class_attribute *attr,
 			char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	int val = get_effective_result(chip->disable_votable);
 
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", !val);
 }
 
-static ssize_t qnovo_enable_store(struct class *c, struct class_attribute *attr,
+static ssize_t qnovo_enable_store(const struct class *c, const struct class_attribute *attr,
 			const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	unsigned long val;
 
 	if (kstrtoul(ubuf, 0, &val))
@@ -705,19 +710,19 @@ static ssize_t qnovo_enable_store(struct class *c, struct class_attribute *attr,
 }
 static CLASS_ATTR_RW(qnovo_enable);
 
-static ssize_t pt_enable_show(struct class *c, struct class_attribute *attr,
+static ssize_t pt_enable_show(const struct class *c, const struct class_attribute *attr,
 			char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	int val = get_effective_result(chip->pt_dis_votable);
 
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", !val);
 }
 
-static ssize_t pt_enable_store(struct class *c, struct class_attribute *attr,
+static ssize_t pt_enable_store(const struct class *c, const struct class_attribute *attr,
 			const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	unsigned long val;
 
 	if (kstrtoul(ubuf, 0, &val))
@@ -730,7 +735,7 @@ static ssize_t pt_enable_store(struct class *c, struct class_attribute *attr,
 }
 static CLASS_ATTR_RW(pt_enable);
 
-static ssize_t standalone_show(struct class *c, struct class_attribute *attr,
+static ssize_t standalone_show(const struct class *c, const struct class_attribute *attr,
 			char *ubuf)
 {
 	int val;
@@ -744,7 +749,7 @@ static ssize_t standalone_show(struct class *c, struct class_attribute *attr,
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", val);
 }
 
-static ssize_t standalone_store(struct class *c, struct class_attribute *attr,
+static ssize_t standalone_store(const struct class *c, const struct class_attribute *attr,
 			const char *ubuf, size_t count)
 {
 	unsigned long val;
@@ -763,10 +768,10 @@ static ssize_t standalone_store(struct class *c, struct class_attribute *attr,
 }
 static CLASS_ATTR_RW(standalone);
 
-static ssize_t val_show(struct class *c, struct class_attribute *attr,
+static ssize_t val_show(const struct class *c, const struct class_attribute *attr,
 			char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	int i;
 	int val = 0;
 
@@ -783,10 +788,10 @@ static ssize_t val_show(struct class *c, struct class_attribute *attr,
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", val);
 }
 
-static ssize_t val_store(struct class *c, struct class_attribute *attr,
+static ssize_t val_store(const struct class *c, const struct class_attribute *attr,
 			const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	int i;
 	unsigned long val;
 
@@ -809,10 +814,10 @@ static ssize_t val_store(struct class *c, struct class_attribute *attr,
 	return count;
 }
 
-static ssize_t reg_show(struct class *c, struct class_attribute *attr,
+static ssize_t reg_show(const struct class *c, const struct class_attribute *attr,
 			char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	u16 regval;
 	int rc, i;
@@ -831,10 +836,10 @@ static ssize_t reg_show(struct class *c, struct class_attribute *attr,
 	return scnprintf(ubuf, PAGE_SIZE, "0x%04x\n", regval);
 }
 
-static ssize_t reg_store(struct class *c, struct class_attribute *attr,
+static ssize_t reg_store(const struct class *c, const struct class_attribute *attr,
 			const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	unsigned long val;
 	int rc, i;
@@ -857,10 +862,10 @@ static ssize_t reg_store(struct class *c, struct class_attribute *attr,
 	return count;
 }
 
-static ssize_t time_show(struct class *c, struct class_attribute *attr,
+static ssize_t time_show(const struct class *c, const struct class_attribute *attr,
 		char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	u16 regval;
 	int val;
@@ -884,10 +889,10 @@ static ssize_t time_show(struct class *c, struct class_attribute *attr,
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", val);
 }
 
-static ssize_t time_store(struct class *c, struct class_attribute *attr,
+static ssize_t time_store(const struct class *c, const struct class_attribute *attr,
 			   const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	u16 regval;
 	unsigned long val;
@@ -922,10 +927,10 @@ static ssize_t time_store(struct class *c, struct class_attribute *attr,
 	return count;
 }
 
-static ssize_t current_show(struct class *c, struct class_attribute *attr,
+static ssize_t current_show(const struct class *c, const struct class_attribute *attr,
 				char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	int rc, i, regval_uA;
 	s64 regval_nA;
@@ -950,10 +955,10 @@ static ssize_t current_show(struct class *c, struct class_attribute *attr,
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", regval_uA);
 }
 
-static ssize_t current_store(struct class *c, struct class_attribute *attr,
+static ssize_t current_store(const struct class *c, const struct class_attribute *attr,
 			   const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	int rc, i;
 	long val_uA;
@@ -989,10 +994,10 @@ static ssize_t current_store(struct class *c, struct class_attribute *attr,
 	return count;
 }
 
-static ssize_t voltage_show(struct class *c, struct class_attribute *attr,
+static ssize_t voltage_show(const struct class *c, const struct class_attribute *attr,
 				char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	int rc, i, regval_uV;
 	s64 regval_nV;
@@ -1016,10 +1021,10 @@ static ssize_t voltage_show(struct class *c, struct class_attribute *attr,
 	return scnprintf(ubuf, PAGE_SIZE, "%d\n", regval_uV);
 }
 
-static ssize_t voltage_store(struct class *c, struct class_attribute *attr,
+static ssize_t voltage_store(const struct class *c, const struct class_attribute *attr,
 			   const char *ubuf, size_t count)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	u8 buf[2] = {0, 0};
 	int rc, i;
 	unsigned long val_uV;
@@ -1055,10 +1060,10 @@ static ssize_t voltage_store(struct class *c, struct class_attribute *attr,
 	return count;
 }
 
-static ssize_t batt_prop_show(struct class *c, struct class_attribute *attr,
+static ssize_t batt_prop_show(const struct class *c, const struct class_attribute *attr,
 				char *ubuf)
 {
-	struct qnovo *chip = container_of(c, struct qnovo, qnovo_class);
+	struct qnovo *chip = to_qnovo(c);
 	union power_supply_propval pval = {0};
 	int i, prop, rc = -EINVAL;
 
@@ -1436,8 +1441,7 @@ static int qnovo5_probe(struct platform_device *pdev)
 		pr_err("Couldn't request interrupts rc=%d\n", rc);
 		goto unreg_notifier;
 	}
-	chip->qnovo_class.name = "qnovo",
-	chip->qnovo_class.owner = THIS_MODULE,
+	chip->qnovo_class.name = "qnovo";
 	chip->qnovo_class.class_groups = qnovo_class_groups;
 
 	rc = class_register(&chip->qnovo_class);
@@ -1467,7 +1471,7 @@ cleanup:
 	return rc;
 }
 
-static int qnovo5_remove(struct platform_device *pdev)
+static void qnovo5_remove(struct platform_device *pdev)
 {
 	struct qnovo *chip = platform_get_drvdata(pdev);
 
@@ -1478,7 +1482,6 @@ static int qnovo5_remove(struct platform_device *pdev)
 	destroy_votable(chip->pt_dis_votable);
 	destroy_votable(chip->disable_votable);
 	platform_set_drvdata(pdev, NULL);
-	return 0;
 }
 
 static void qnovo5_shutdown(struct platform_device *pdev)
