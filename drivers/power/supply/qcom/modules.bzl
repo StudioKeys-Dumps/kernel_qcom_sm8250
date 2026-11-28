@@ -32,6 +32,81 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/power/supply/qcom/qpnp-fg-gen4-main",
+        out = "qpnp-fg-gen4-main.ko",
+        config = "CONFIG_QPNP_FG_GEN4",
+        srcs = [
+            # do not sort
+            "drivers/power/supply/qcom/smb5-iio.h",
+            "drivers/power/supply/qcom/schgm-flash.h",
+            "drivers/power/supply/qcom/step-chg-jeita.h",
+            "drivers/power/supply/qcom/fg-alg.h",
+            "drivers/power/supply/qcom/fg-core.h",
+            "drivers/power/supply/qcom/fg-gen4-iio.h",
+            "drivers/power/supply/qcom/fg-iio.h",
+            "drivers/power/supply/qcom/fg-reg.h",
+            "drivers/power/supply/qcom/battery-profile-loader.h",
+            "drivers/power/supply/qcom/qpnp-fg-gen4.c",
+            "drivers/power/supply/qcom/fg-alg.c",
+            "drivers/power/supply/qcom/fg-memif.c",
+            "drivers/power/supply/qcom/fg-util.c",
+            "drivers/power/supply/qcom/pmic-voter.c",
+            "drivers/power/supply/qcom/battery-profile-loader.c",
+        ],
+        deps = [
+            # do not sort
+            "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
+            "drivers/spmi/spmi-pmic-arb",
+            "drivers/platform/msm/qpnp-revid",
+        ],
+    )
+
+    registry.register(
+        name = "drivers/power/supply/qcom/qpnp-qnovo5-main",
+        out = "qpnp-qnovo5-main.ko",
+        config = "CONFIG_QPNP_QNOVO5",
+        srcs = [
+            # do not sort
+            "drivers/power/supply/qcom/storm-watch.h",
+            "drivers/power/supply/qcom/battery.h",
+            "drivers/power/supply/qcom/smb5-lib.h",
+            "drivers/power/supply/qcom/smb5-iio.h",
+            "drivers/power/supply/qcom/smb5-reg.h",
+            "drivers/power/supply/qcom/battery-profile-loader.h",
+            "drivers/power/supply/qcom/step-chg-jeita.h",
+            "drivers/power/supply/qcom/schgm-flash.h",
+            "drivers/power/supply/qcom/qpnp-qnovo5.c",
+            "drivers/power/supply/qcom/battery.c",
+            "drivers/power/supply/qcom/pmic-voter.c",
+            "drivers/power/supply/qcom/smb5-lib.c",
+            "drivers/power/supply/qcom/smb5-iio.c",
+            "drivers/power/supply/qcom/schgm-flash.c",
+            "drivers/power/supply/qcom/storm-watch.c",
+            "drivers/power/supply/qcom/step-chg-jeita.c",
+            "drivers/power/supply/qcom/battery-profile-loader.c",
+        ],
+        deps = [
+            # do not sort
+            "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
+            "drivers/spmi/spmi-pmic-arb",
+        ],
+    )
+
+    registry.register(
+        name = "drivers/power/supply/qcom/qcom-smb1390-charger",
+        out = "qcom-smb1390-charger.ko",
+        config = "CONFIG_SMB1390_CHARGE_PUMP_PSY",
+        srcs = [
+            # do not sort
+            "drivers/power/supply/qcom/smb1390-charger-psy.c",
+            "drivers/power/supply/qcom/pmic-voter.c",
+        ],
+        deps = [
+            # do not sort
+        ],
+    )
+
+    registry.register(
         name = "drivers/power/supply/qcom/qcom-qpnp-qg",
         out = "qcom-qpnp-qg.ko",
         config = "CONFIG_QPNP_QG",
