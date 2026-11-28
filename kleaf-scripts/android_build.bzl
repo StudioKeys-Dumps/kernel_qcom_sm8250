@@ -60,7 +60,9 @@ def define_single_android_build(
         ddk_config_deps = None,
         implicit_config_fragment = None,
         config_path = None,
-        module_lists_name = None):
+        module_lists_name = None,
+        build_boot_images = True,
+        include_techpack_modules = True):
     stem = "{}_{}".format(name, variant)
     module_lists_name = module_lists_name or name
 
@@ -190,13 +192,13 @@ def define_single_android_build(
     kernel_images(
         name = "{}_images".format(stem),
         kernel_modules_install = ":{}_modules_install".format(stem),
-        kernel_build = "{}_dtb_build".format(stem),
+        kernel_build = "{}_dtb_build".format(stem) if build_boot_images else None,
         base_kernel_images = "{}_images".format(base_kernel),
-        dtbo_srcs = [":{}_dtb_build/{}".format(stem, dtbo) for dtbo in dtbo_list] if dtbo_list else None,
-        build_vendor_boot = True,
+        dtbo_srcs = [":{}_dtb_build/{}".format(stem, dtbo) for dtbo in dtbo_list] if dtbo_list and build_boot_images else None,
+        build_vendor_boot = build_boot_images,
         build_vendor_kernel_boot = False,
         build_initramfs = True,
-        build_dtbo = True,
+        build_dtbo = build_boot_images,
         build_vendor_dlkm = True,
         dedup_dlkm_modules = True,  # removes system_dlkm modules from vendor_dlkm
         modules_list = "modules-lists/modules.list.msm.{}".format(module_lists_name),
@@ -402,7 +404,8 @@ def define_single_android_build(
         if board_bc_extras:
             dist_data.append("{}_extra_bootconfig".format(stem))
 
-    dist_data.extend(define_techpack_modules(stem, name, variant))
+    if include_techpack_modules:
+        dist_data.extend(define_techpack_modules(stem, name, variant))
 
     pkg_files(
         name = "{}_dist_files".format(stem),
