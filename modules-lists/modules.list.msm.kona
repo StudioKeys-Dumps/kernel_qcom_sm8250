@@ -17,6 +17,11 @@ debug-regulator.ko
 gdsc-regulator.ko
 gcc-sm8250.ko
 gpucc-sm8250.ko
+videocc-sm8250.ko
+camcc-sm8250.ko
+npucc-sm8250.ko
+debugcc-sm8250.ko
+dispcc-sm8250.ko
 smem.ko
 debug_symbol.ko
 socinfo.ko
