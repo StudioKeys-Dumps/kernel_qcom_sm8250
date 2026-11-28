@@ -20,6 +20,7 @@ load(":kleaf-scripts/modules_unprotected.bzl", "get_unprotected_vendor_modules_l
 load(":kleaf-scripts/msm_dtc.bzl", "define_dtc_dist")
 load(":kleaf-scripts/techpack_modules.bzl", "define_techpack_modules")
 load(":kleaf-scripts/techpack_uapi_headers.bzl", "define_techpack_uapi_headers")
+load(":soc_repo_path.bzl", "SOC_MODULES_REPO_PATH")
 load(":qcom_libraries.bzl", "library_registry")
 load(":qcom_modules.bzl", "registry")
 load("//common:modules.bzl", "get_gki_modules_list")
@@ -62,7 +63,8 @@ def define_single_android_build(
         config_path = None,
         module_lists_name = None,
         build_boot_images = True,
-        include_techpack_modules = True):
+        include_techpack_modules = True,
+        techpack_modules = []):
     stem = "{}_{}".format(name, variant)
     module_lists_name = module_lists_name or name
 
@@ -406,6 +408,11 @@ def define_single_android_build(
 
     if include_techpack_modules:
         dist_data.extend(define_techpack_modules(stem, name, variant))
+    else:
+        dist_data.extend([
+            "//{}/qcom/opensource/{}".format(SOC_MODULES_REPO_PATH, module.format(stem))
+            for module in techpack_modules
+        ])
 
     pkg_files(
         name = "{}_dist_files".format(stem),

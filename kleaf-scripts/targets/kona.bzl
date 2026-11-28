@@ -56,4 +56,8 @@ def define_kona():
         perf_build_img_opts = perf_build_img_opts,
         build_boot_images = False,
         include_techpack_modules = False,
+        techpack_modules = [
+            "display-drivers:{}_msm_drm",
+            "graphics-kernel:{}_msm_kgsl",
+        ],
     )
