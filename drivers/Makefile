@@ -46,6 +46,7 @@ obj-y += perf/
 obj-y += phy/
 obj-y += phy/qualcomm/
 obj-y += pinctrl/qcom/
+obj-y += platform/msm/
 obj-y += power/
 obj-y += powercap/qcom/
 obj-y += ptp/

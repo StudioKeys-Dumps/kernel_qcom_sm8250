@@ -269,6 +269,7 @@ kona_perf_config = {
     "CONFIG_QCOM_WCNSS_PIL": "n",
     "CONFIG_QCOM_WDOG_BITE_EARLY_PANIC": "n",
     "CONFIG_QCOM_WDT_CORE": "m",
+    "CONFIG_QPNP_REVID": "m",
     "CONFIG_QRTR": "m",
     "CONFIG_QRTR_GUNYAH": "n",
     "CONFIG_QRTR_MHI": "m",
