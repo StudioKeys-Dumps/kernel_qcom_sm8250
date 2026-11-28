@@ -15,6 +15,7 @@
 #include <linux/soc/qcom/fsa4480-i2c.h>
 #include <linux/iio/consumer.h>
 #include <linux/qti-regmap-debugfs.h>
+#include <linux/qti_power_supply.h>
 
 #define FSA4480_I2C_NAME	"fsa4480-driver"
 
@@ -95,6 +96,34 @@ static void fsa4480_usbc_update_settings(struct fsa4480_priv *fsa_priv,
 	/* FSA4480 chip hardware requirement */
 	usleep_range(50, 55);
 	regmap_write(fsa_priv->regmap, FSA4480_SWITCH_SETTINGS, switch_enable);
+}
+
+/*
+ * The charger reports the mode of the port with the values of the QTI power
+ * supply class, translate them to the accessory modes used here.
+ */
+static int fsa4480_read_accessory_mode(struct fsa4480_priv *fsa_priv, int *acc)
+{
+	int mode, rc;
+
+	rc = iio_read_channel_processed(fsa_priv->iio_ch, &mode);
+	if (rc < 0)
+		return rc;
+
+	switch (mode) {
+	case QTI_POWER_SUPPLY_TYPEC_NONE:
+		*acc = TYPEC_ACCESSORY_NONE;
+		break;
+	case QTI_POWER_SUPPLY_TYPEC_SINK_AUDIO_ADAPTER:
+		*acc = TYPEC_ACCESSORY_AUDIO;
+		break;
+	default:
+		/* any other connection, which the switch ignores */
+		*acc = TYPEC_ACCESSORY_DEBUG;
+		break;
+	}
+
+	return rc;
 }
 
 static int fsa4480_usbc_event_changed_psupply(struct fsa4480_priv *fsa_priv,
@@ -185,7 +214,7 @@ static int fsa4480_usbc_analog_setup_switches(struct fsa4480_priv *fsa_priv)
 		return -EINVAL;
 
 	if (fsa_priv->iio_ch) {
-		rc = iio_read_channel_processed(fsa_priv->iio_ch, &iio_val.intval);
+		rc = fsa4480_read_accessory_mode(fsa_priv, &iio_val.intval);
 		if (rc < 0) {
 			dev_err(dev, "%s: Unable to read USB TYPEC_MODE: %d\n",
 			__func__, rc);
