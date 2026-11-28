@@ -85,6 +85,22 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-kona",
+        out = "phy-qcom-ufs-qmp-v4-kona.ko",
+        config = "CONFIG_PHY_QCOM_UFS_V4_KONA",
+        srcs = [
+            # do not sort
+            "drivers/phy/qualcomm/phy-qcom-ufs-i.h",
+            "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-kona.c",
+            "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-kona.h",
+        ],
+        deps = [
+            # do not sort
+            "drivers/phy/qualcomm/phy-qcom-ufs",
+        ],
+    )
+
+    registry.register(
         name = "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-lahaina",
         out = "phy-qcom-ufs-qmp-v4-lahaina.ko",
         config = "CONFIG_PHY_QCOM_UFS_V4_LAHAINA",
