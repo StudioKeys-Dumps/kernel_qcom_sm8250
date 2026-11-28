@@ -1071,7 +1071,7 @@ static int npu_cc_sm8250_probe(struct platform_device *pdev)
 	 */
 	regmap_update_bits(regmap, 0x181410, BIT(0), BIT(0));
 
-	ret = qcom_cc_really_probe(pdev, &npu_cc_sm8250_desc, regmap);
+	ret = qcom_cc_really_probe(&pdev->dev, &npu_cc_sm8250_desc, regmap);
 	if (ret) {
 		dev_err(&pdev->dev, "Failed to register NPU CC clocks\n");
 		return ret;
