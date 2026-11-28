@@ -2406,13 +2406,13 @@ cleanup:
 	return rc;
 }
 
-static int smb1390_remove(struct platform_device *pdev)
+static void smb1390_remove(struct platform_device *pdev)
 {
 	struct smb1390 *chip = platform_get_drvdata(pdev);
 
 	if (chip->cp_role !=  CP_MASTER) {
 		platform_set_drvdata(pdev, NULL);
-		return 0;
+		return;
 	}
 
 	power_supply_unreg_notifier(&chip->nb);
@@ -2426,7 +2426,6 @@ static int smb1390_remove(struct platform_device *pdev)
 	smb1390_destroy_votables(chip);
 	smb1390_release_channels(chip);
 	platform_set_drvdata(pdev, NULL);
-	return 0;
 }
 
 static void smb1390_shutdown(struct platform_device *pdev)

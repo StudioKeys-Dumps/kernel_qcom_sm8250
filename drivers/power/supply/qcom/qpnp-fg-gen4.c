@@ -15,8 +15,8 @@
 #include <linux/platform_device.h>
 #include <linux/iio/consumer.h>
 #include <linux/qpnp/qpnp-pbs.h>
-#include <linux/qpnp/qpnp-revid.h>
 #include <linux/thermal.h>
+#include <soc/qcom/qcom-spmi-pmic.h>
 #include "fg-core.h"
 #include "fg-reg.h"
 #include "fg-alg.h"
@@ -27,6 +27,8 @@
 #define TTF_AWAKE_VOTER		"fg_ttf_awake"
 
 #define PERPH_SUBTYPE_REG		0x05
+#define PM8150B_V1P0_REV4		0x01
+#define PM8150B_V2P0_REV4		0x02
 #define FG_BATT_SOC_PM8150B		0x10
 #define FG_BATT_INFO_PM8150B		0x11
 #define FG_MEM_IF_PM8150B		0x0D
@@ -701,7 +703,7 @@ static int fg_gen4_get_battery_temp(struct fg_dev *fg, int *val)
 
 static int fg_gen4_tz_get_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct fg_dev *fg = tz->devdata;
+	struct fg_dev *fg = thermal_zone_device_priv(tz);
 	int rc, temp;
 
 	if (!temperature)
@@ -5439,43 +5441,30 @@ static void fg_gen4_parse_cl_params_dt(struct fg_gen4_chip *chip)
 		&chip->cl->dt.ibat_flt_thr_ma);
 }
 
-static int fg_gen4_parse_revid_dt(struct fg_gen4_chip *chip)
+static int fg_gen4_get_pmic_rev(struct fg_gen4_chip *chip)
 {
 	struct fg_dev *fg = &chip->fg;
-	struct device_node *revid_node, *node = fg->dev->of_node;
+	const struct qcom_spmi_pmic *pmic;
 
-	revid_node = of_parse_phandle(node, "qcom,pmic-revid", 0);
-	if (!revid_node) {
-		pr_err("Missing qcom,pmic-revid property - driver failed\n");
-		return -EINVAL;
+	pmic = qcom_pmic_get(fg->dev);
+	if (IS_ERR(pmic)) {
+		pr_err("Unable to get PMIC revision rc=%ld\n", PTR_ERR(pmic));
+		return PTR_ERR(pmic);
 	}
 
-	fg->pmic_rev_id = get_revid_data(revid_node);
-	of_node_put(revid_node);
-	if (IS_ERR_OR_NULL(fg->pmic_rev_id)) {
-		pr_err("Unable to get pmic_revid rc=%ld\n",
-			PTR_ERR(fg->pmic_rev_id));
-		/*
-		 * the revid peripheral must be registered, any failure
-		 * here only indicates that the rev-id module has not
-		 * probed yet.
-		 */
-		return -EPROBE_DEFER;
-	}
+	pr_debug("PMIC subtype %d Digital major %d\n", pmic->subtype,
+		pmic->major);
 
-	pr_debug("PMIC subtype %d Digital major %d\n",
-		fg->pmic_rev_id->pmic_subtype, fg->pmic_rev_id->rev4);
-
-	switch (fg->pmic_rev_id->pmic_subtype) {
+	switch (pmic->subtype) {
 	case PM8150B_SUBTYPE:
 		fg->version = GEN4_FG;
 		fg->use_dma = true;
 		fg->sp = pm8150b_v2_sram_params;
-		if (fg->pmic_rev_id->rev4 == PM8150B_V1P0_REV4) {
+		if (pmic->major == PM8150B_V1P0_REV4) {
 			fg->sp = pm8150b_v1_sram_params;
 			fg->wa_flags |= PM8150B_V1_DMA_WA;
 			fg->wa_flags |= PM8150B_V1_RSLOW_COMP_WA;
-		} else if (fg->pmic_rev_id->rev4 == PM8150B_V2P0_REV4) {
+		} else if (pmic->major == PM8150B_V2P0_REV4) {
 			fg->wa_flags |= PM8150B_V2_RSLOW_SCALE_FN_WA;
 		}
 		break;
@@ -5561,7 +5550,7 @@ static int fg_gen4_parse_dt(struct fg_gen4_chip *chip)
 		return -ENXIO;
 	}
 
-	rc = fg_gen4_parse_revid_dt(chip);
+	rc = fg_gen4_get_pmic_rev(chip);
 	if (rc < 0)
 		return rc;
 
@@ -6359,12 +6348,11 @@ exit:
 	return rc;
 }
 
-static int fg_gen4_remove(struct platform_device *pdev)
+static void fg_gen4_remove(struct platform_device *pdev)
 {
 	struct fg_gen4_chip *chip = dev_get_drvdata(&pdev->dev);
 
 	fg_gen4_cleanup(chip);
-	return 0;
 }
 
 static void fg_gen4_shutdown(struct platform_device *pdev)
