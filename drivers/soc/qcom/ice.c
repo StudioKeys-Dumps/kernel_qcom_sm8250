@@ -87,6 +87,8 @@ struct qcom_ice {
 	bool use_hwkm;
 	bool hwkm_init_complete;
 	bool handle_clks;
+	bool tz_mode;
+	u32 tz_ce;
 };
 
 union crypto_cfg {
@@ -373,9 +375,9 @@ static int qcom_ice_program_wrapped_key(struct qcom_ice *ice,
 	cfg.capidx = QCOM_SCM_ICE_CIPHER_AES_256_XTS;
 	cfg.cfge = 0x80;
 
-	/* Clear CFGE */
-	qcom_ice_writel(ice, 0x0, QCOM_ICE_LUT_KEYS_CRYPTOCFG_R16 +
-				  QCOM_ICE_LUT_KEYS_CRYPTOCFG_OFFSET * slot);
+	if (!ice->tz_mode)
+		qcom_ice_writel(ice, 0x0, QCOM_ICE_LUT_KEYS_CRYPTOCFG_R16 +
+					  QCOM_ICE_LUT_KEYS_CRYPTOCFG_OFFSET * slot);
 
 	/*
 	 * The following logic for shmbridge will be taken care in SCM driver
@@ -391,7 +393,7 @@ static int qcom_ice_program_wrapped_key(struct qcom_ice *ice,
 
 	if (!ice->use_hwkm) {
 		err = qcom_scm_config_set_ice_key(hwkm_slot, shm.paddr, key->size,
-			QCOM_SCM_ICE_CIPHER_AES_256_XTS, data_unit_size, 0);
+			QCOM_SCM_ICE_CIPHER_AES_256_XTS, data_unit_size, ice->tz_ce);
 	} else {
 		/* Call trustzone to program the wrapped key using hwkm */
 		err = qcom_scm_config_set_ice_key(hwkm_slot, shm.paddr, key->size,
@@ -400,12 +402,14 @@ static int qcom_ice_program_wrapped_key(struct qcom_ice *ice,
 	if (err) {
 		pr_err("%s:SCM call Error: 0x%x slot %d\n", __func__, err,
 		       slot);
+		if (ice->tz_mode)
+			qcom_scm_clear_ice_key(hwkm_slot, ice->tz_ce);
 		goto free_shm;
 	}
 
-	/* Enable CFGE after programming key */
-	qcom_ice_writel(ice, cfg.regval, QCOM_ICE_LUT_KEYS_CRYPTOCFG_R16 +
-					 QCOM_ICE_LUT_KEYS_CRYPTOCFG_OFFSET * slot);
+	if (!ice->tz_mode)
+		qcom_ice_writel(ice, cfg.regval, QCOM_ICE_LUT_KEYS_CRYPTOCFG_R16 +
+						 QCOM_ICE_LUT_KEYS_CRYPTOCFG_OFFSET * slot);
 
 free_shm:
 	qtee_shmbridge_inv_shm_buf(&shm);
@@ -500,7 +504,7 @@ int qcom_ice_evict_key(struct qcom_ice *ice, int slot)
 			return 0;
 	}
 
-	return qcom_scm_clear_ice_key(hwkm_slot, 0);
+	return qcom_scm_clear_ice_key(hwkm_slot, ice->tz_ce);
 }
 EXPORT_SYMBOL_GPL(qcom_ice_evict_key);
 
@@ -521,6 +525,15 @@ int qcom_ice_derive_sw_secret(struct qcom_ice *ice, const u8 wkey[],
 	return qcom_hwkm_derive_raw_secret_platform(wkey,
 				wkey_size, sw_secret, BLK_CRYPTO_SW_SECRET_SIZE);
 #endif
+
+	if (ice->tz_mode) {
+		if (wkey_size <= BLK_CRYPTO_SW_SECRET_SIZE)
+			return -EINVAL;
+		if (wkey_size <= 2 * BLK_CRYPTO_SW_SECRET_SIZE) {
+			memcpy(sw_secret, wkey, BLK_CRYPTO_SW_SECRET_SIZE);
+			return 0;
+		}
+	}
 
 	/*
 	 * The following logic for shmbridge will be taken care in SCM driver
@@ -567,14 +580,16 @@ static struct qcom_ice *qcom_ice_create(struct device *dev,
 	if (!qcom_scm_is_available())
 		return ERR_PTR(-EPROBE_DEFER);
 
-	if (!qcom_scm_ice_available()) {
-		dev_warn(dev, "ICE SCM interface not found\n");
-		return NULL;
-	}
-
 	engine = devm_kzalloc(dev, sizeof(*engine), GFP_KERNEL);
 	if (!engine)
 		return ERR_PTR(-ENOMEM);
+
+	engine->tz_mode = !of_property_read_u32(dev->of_node, "qcom,ice-tz-ce",
+						&engine->tz_ce);
+	if (engine->tz_mode ? !qcom_scm_ice_tz_available() : !qcom_scm_ice_available()) {
+		dev_warn(dev, "ICE SCM interface not found (tz_mode %d)\n", engine->tz_mode);
+		return NULL;
+	}
 
 	engine->dev = dev;
 	engine->base = base;
