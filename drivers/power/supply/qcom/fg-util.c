@@ -847,21 +847,16 @@ int fg_dump_regs(struct fg_dev *fg)
 
 int fg_restart(struct fg_dev *fg, int wait_time_ms)
 {
-	union power_supply_propval pval = {0, };
-	int rc;
+	int rc, msoc;
 	bool tried_again = false;
 
-	if (!fg->fg_psy)
-		return -ENODEV;
-
-	rc = power_supply_get_property(fg->fg_psy, POWER_SUPPLY_PROP_CAPACITY,
-					&pval);
+	rc = fg_get_msoc(fg, &msoc);
 	if (rc < 0) {
 		pr_err("Error in getting capacity, rc=%d\n", rc);
 		return rc;
 	}
 
-	fg->last_soc = pval.intval;
+	fg->last_soc = msoc;
 	fg->fg_restarting = true;
 	reinit_completion(&fg->soc_ready);
 	rc = fg_masked_write(fg, BATT_SOC_RESTART(fg), RESTART_GO_BIT,
