@@ -59,5 +59,13 @@ def define_kona():
         techpack_modules = [
             "display-drivers:{}_msm_drm",
             "graphics-kernel:{}_msm_kgsl",
+            "securemsm-kernel:{}_smcinvoke_dlkm",
+            "securemsm-kernel:{}_tz_log_dlkm",
+            "securemsm-kernel:{}_qseecom_dlkm",
+            "securemsm-kernel:{}_hdcp_qseecom_dlkm",
+            "securemsm-kernel:{}_qce50_dlkm",
+            "securemsm-kernel:{}_qcedev-mod_dlkm",
+            "securemsm-kernel:{}_qrng_dlkm",
+            "securemsm-kernel:{}_qcrypto-msm_dlkm",
         ],
     )
