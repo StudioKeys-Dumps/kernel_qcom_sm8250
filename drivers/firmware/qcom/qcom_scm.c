@@ -1722,6 +1722,23 @@ bool qcom_scm_ice_available(void)
 EXPORT_SYMBOL_GPL(qcom_scm_ice_available);
 
 /**
+ * qcom_scm_ice_tz_available() - Is the TZ-managed wrapped ICE key interface available?
+ *
+ * Return: true iff the SCM calls wrapped by qcom_scm_config_set_ice_key(),
+ *	   qcom_scm_clear_ice_key() and qcom_scm_derive_sw_secret() are available.
+ */
+bool qcom_scm_ice_tz_available(void)
+{
+	return __qcom_scm_is_call_available(__scm->dev, QCOM_SCM_SVC_ES,
+					    QCOM_SCM_ES_CONFIG_SET_ICE_KEY_V2) &&
+		__qcom_scm_is_call_available(__scm->dev, QCOM_SCM_SVC_ES,
+					     QCOM_SCM_ES_CLEAR_ICE_KEY) &&
+		__qcom_scm_is_call_available(__scm->dev, QCOM_SCM_SVC_ES,
+					     QCOM_SCM_ES_DERIVE_RAW_SECRET);
+}
+EXPORT_SYMBOL_GPL(qcom_scm_ice_tz_available);
+
+/**
  * qcom_scm_ice_invalidate_key() - Invalidate an inline encryption key
  * @index: the keyslot to invalidate
  *
