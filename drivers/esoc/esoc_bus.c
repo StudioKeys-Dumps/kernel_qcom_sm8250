@@ -14,23 +14,21 @@ static ssize_t
 esoc_name_show(struct device *dev, struct device_attribute *attr,
 							char *buf)
 {
-	return snprintf(buf, ESOC_NAME_LEN, "%s", to_esoc_clink(dev)->name);
+	return sysfs_emit(buf, "%s", to_esoc_clink(dev)->name);
 }
 
 static ssize_t
 esoc_link_show(struct device *dev, struct device_attribute *attr,
 							char *buf)
 {
-	return snprintf(buf, ESOC_LINK_LEN, "%s",
-				to_esoc_clink(dev)->link_name);
+	return sysfs_emit(buf, "%s", to_esoc_clink(dev)->link_name);
 }
 
 static ssize_t
 esoc_link_info_show(struct device *dev, struct device_attribute *attr,
 							char *buf)
 {
-	return snprintf(buf, ESOC_LINK_LEN, "%s",
-				to_esoc_clink(dev)->link_info);
+	return sysfs_emit(buf, "%s", to_esoc_clink(dev)->link_info);
 }
 
 static DEVICE_ATTR_RO(esoc_name);
@@ -53,11 +51,11 @@ const struct attribute_group *esoc_clink_attr_groups[] = {
 	NULL,
 };
 
-static int esoc_bus_match(struct device *dev, struct device_driver *drv)
+static int esoc_bus_match(struct device *dev, const struct device_driver *drv)
 {
 	int i = 0, match = 1;
 	struct esoc_clink *esoc_clink = to_esoc_clink(dev);
-	struct esoc_drv *esoc_drv = to_esoc_drv(drv);
+	const struct esoc_drv *esoc_drv = to_esoc_drv(drv);
 	int entries = esoc_drv->compat_entries;
 	struct esoc_compat *table = esoc_drv->compat_table;
 
@@ -99,14 +97,14 @@ static void esoc_clink_release(struct device *dev)
 {
 	struct esoc_clink *esoc_clink = to_esoc_clink(dev);
 
-	ida_simple_remove(&esoc_ida, esoc_clink->id);
+	ida_free(&esoc_ida, esoc_clink->id);
 	kfree(esoc_clink);
 }
 
-static int esoc_clink_match_id(struct device *dev, void *id)
+static int esoc_clink_match_id(struct device *dev, const void *id)
 {
 	struct esoc_clink *esoc_clink = to_esoc_clink(dev);
-	int *esoc_id = (int *)id;
+	const int *esoc_id = id;
 
 	if (esoc_clink->id == *esoc_id) {
 		if (!try_module_get(esoc_clink->owner))
@@ -116,10 +114,10 @@ static int esoc_clink_match_id(struct device *dev, void *id)
 	return 0;
 }
 
-static int esoc_clink_match_node(struct device *dev, void *id)
+static int esoc_clink_match_node(struct device *dev, const void *id)
 {
 	struct esoc_clink *esoc_clink = to_esoc_clink(dev);
-	struct device_node *node = id;
+	const struct device_node *node = id;
 
 	if (esoc_clink->np == node) {
 		if (!try_module_get(esoc_clink->owner))
@@ -293,10 +291,10 @@ int esoc_clink_register(struct esoc_clink *esoc_clink)
 		dev_err(esoc_clink->parent, "invalid esoc arguments\n");
 		return -EINVAL;
 	}
-	id = ida_simple_get(&esoc_ida, 0, ESOC_DEV_MAX, GFP_KERNEL);
+	id = ida_alloc_max(&esoc_ida, ESOC_DEV_MAX - 1, GFP_KERNEL);
 	if (id < 0) {
 		err = id;
-		goto exit_ida;
+		goto exit_err;
 	}
 	esoc_clink->id = id;
 	dev = &esoc_clink->dev;
@@ -315,7 +313,8 @@ int esoc_clink_register(struct esoc_clink *esoc_clink)
 	spin_lock_init(&esoc_clink->notify_lock);
 	return 0;
 exit_ida:
-	ida_simple_remove(&esoc_ida, id);
+	ida_free(&esoc_ida, id);
+exit_err:
 	pr_err("unable to register %s, err = %d\n", esoc_clink->name, err);
 	return err;
 }
