@@ -3,8 +3,6 @@
  * Copyright (c) 2014-2015, 2017-2019, The Linux Foundation. All rights reserved.
  */
 
-#include <linux/coresight.h>
-#include <linux/coresight-cti.h>
 #include <linux/workqueue.h>
 #include <linux/sched/clock.h>
 #include <soc/qcom/sysmon.h>
@@ -167,18 +165,6 @@ static void mdm_update_gpio_configs(struct mdm_ctrl *mdm,
 	}
 }
 
-static void mdm_trigger_dbg(struct mdm_ctrl *mdm)
-{
-	int ret;
-
-	if (mdm->dbg_mode && !mdm->trig_cnt) {
-		ret = coresight_cti_pulse_trig(mdm->cti, MDM_CTI_CH);
-		mdm->trig_cnt++;
-		if (ret)
-			dev_err(mdm->dev, "unable to trigger cti pulse on\n");
-	}
-}
-
 static int mdm_cmd_exe(enum esoc_cmd cmd, struct esoc_clink *esoc)
 {
 	struct mdm_ctrl *mdm = get_esoc_clink_data(esoc);
@@ -213,7 +199,6 @@ static int mdm_cmd_exe(enum esoc_cmd cmd, struct esoc_clink *esoc)
 		mdm_disable_irqs(mdm);
 		mdm->debug = 0;
 		mdm->ready = false;
-		mdm->trig_cnt = 0;
 		if (esoc->primary)
 			break;
 		graceful_shutdown = true;
@@ -239,7 +224,6 @@ static int mdm_cmd_exe(enum esoc_cmd cmd, struct esoc_clink *esoc)
 			mdm_disable_irqs(mdm);
 			mdm->debug = 0;
 			mdm->ready = false;
-			mdm->trig_cnt = 0;
 
 			dev_err(mdm->dev, "Graceful shutdown fail, ret = %d\n",
 				esoc->subsys.sysmon_shutdown_ret);
@@ -289,8 +273,6 @@ static int mdm_cmd_exe(enum esoc_cmd cmd, struct esoc_clink *esoc)
 		}
 		break;
 	case ESOC_EXE_DEBUG:
-		mdm->trig_cnt = 0;
-
 		if (mdm->skip_restart_for_mdm_crash)
 			break;
 
@@ -557,7 +539,6 @@ static irqreturn_t mdm_status_change(int irq, void *dev_id)
 		dev_dbg(dev, "status = 1: mdm is now ready\n");
 		mdm->ready = true;
 		esoc_clink_evt_notify(ESOC_BOOT_STATE, esoc);
-		mdm_trigger_dbg(mdm);
 		queue_work(mdm->mdm_queue, &mdm->mdm_status_work);
 		if (mdm->get_restart_reason)
 			queue_work(mdm->mdm_queue, &mdm->restart_reason_work);
@@ -582,7 +563,6 @@ static irqreturn_t mdm_pblrdy_change(int irq, void *dev_id)
 			gpio_get_value(MDM_GPIO(mdm, MDM2AP_PBLRDY)));
 	if (mdm->init) {
 		mdm->init = 0;
-		mdm_trigger_dbg(mdm);
 		esoc_clink_queue_request(ESOC_REQ_IMG, esoc);
 		return IRQ_HANDLED;
 	}
