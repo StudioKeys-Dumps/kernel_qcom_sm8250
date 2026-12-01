@@ -318,7 +318,7 @@ static long esoc_dev_ioctl(struct file *file, unsigned int cmd,
 			}
 			put_user(evt, (unsigned int __user *)uarg);
 			esoc_mdm_log("ESOC_WAIT_FOR_CRASH: Event arrived: %u\n",
-					req);
+					evt);
 		}
 		return err;
 	case ESOC_GET_LINK_ID:
@@ -462,7 +462,7 @@ int __init esoc_dev_init(void)
 {
 	int ret = 0;
 
-	esoc_class = class_create(THIS_MODULE, "esoc-dev");
+	esoc_class = class_create("esoc-dev");
 	if (IS_ERR_OR_NULL(esoc_class)) {
 		pr_err("coudn't create class");
 		return PTR_ERR(esoc_class);
