@@ -14,6 +14,7 @@ obj-y += devfreq/
 obj-y += dma-buf/heaps/
 obj-y += dma/
 obj-y += edac/
+obj-y += esoc/
 obj-y += eom/
 obj-y += eom/pcie/
 obj-y += extcon/
