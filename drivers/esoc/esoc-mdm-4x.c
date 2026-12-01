@@ -5,7 +5,6 @@
 
 #include <linux/workqueue.h>
 #include <linux/sched/clock.h>
-#include <soc/qcom/sysmon.h>
 #include "esoc-mdm.h"
 
 enum gpio_update_config {

@@ -14,9 +14,8 @@
 #include <linux/platform_device.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
-#include <soc/qcom/subsystem_restart.h>
-#include <soc/qcom/subsystem_notif.h>
 #include <linux/ipc_logging.h>
+#include "esoc_ssr.h"
 
 #define ESOC_MDM_IPC_PAGES	10
 
