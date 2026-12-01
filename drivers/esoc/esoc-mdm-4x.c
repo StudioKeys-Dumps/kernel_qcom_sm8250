@@ -856,6 +856,10 @@ static int sdx55m_setup_hw(struct mdm_ctrl *mdm,
 		goto err_destroy_wrkq;
 	}
 
+	ret = mdm_pon_dt_init(mdm);
+	if (ret)
+		goto err_destroy_wrkq;
+
 	ret = mdm_pinctrl_init(mdm);
 	if (ret) {
 		esoc_mdm_log("Failed to init pinctrl\n");
