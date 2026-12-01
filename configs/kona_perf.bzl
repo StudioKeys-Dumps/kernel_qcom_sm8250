@@ -117,6 +117,7 @@ kona_perf_config = {
     "CONFIG_MFD_SPMI_PMIC": "m",
     "CONFIG_MHI_BUS": "m",
     "CONFIG_MHI_BUS_MISC": "y",
+    "CONFIG_MHI_QCOM": "m",
     "CONFIG_MHI_UCI": "m",
     "CONFIG_MINIDUMP_MAX_ENTRIES": "200",
     "CONFIG_MMC_CQHCI": "m",
