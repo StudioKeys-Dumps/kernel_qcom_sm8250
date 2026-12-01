@@ -20,10 +20,6 @@
 #define MDM_PBLRDY_CNT			20
 #define INVALID_GPIO			(-1)
 #define MDM_GPIO(mdm, i)		(mdm->gpios[i])
-#define MDM9x55_LABEL			"MDM9x55"
-#define MDM9x55_PCIE			"PCIe"
-#define SDX50M_LABEL			"SDX50M"
-#define SDX50M_PCIE			"PCIe"
 #define SDX55M_LABEL			"SDX55M"
 #define SDX55M_PCIE			"PCIe"
 #define MDM2AP_STATUS_TIMEOUT_MS	120000L
@@ -31,7 +27,6 @@
 #define DEF_RAMDUMP_TIMEOUT		120000
 #define DEF_RAMDUMP_DELAY		2000
 #define DEF_SHUTDOWN_TIMEOUT		10000
-#define DEF_MDM9X55_RESET_TIME		203
 #define RD_BUF_SIZE			100
 #define SFR_MAX_RETRIES			10
 #define SFR_RETRY_INTERVAL		1000
@@ -158,7 +153,5 @@ static inline int mdm_pon_setup(struct mdm_ctrl *mdm)
 	return -ENOENT;
 }
 
-extern struct mdm_pon_ops mdm9x55_pon_ops;
-extern struct mdm_pon_ops sdx50m_pon_ops;
 extern struct mdm_pon_ops sdx55m_pon_ops;
 #endif
