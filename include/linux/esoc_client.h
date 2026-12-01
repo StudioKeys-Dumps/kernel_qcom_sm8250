@@ -50,29 +50,29 @@ int esoc_unregister_client_hook(struct esoc_desc *desc,
 				struct esoc_client_hook *client_hook);
 
 #else
-struct esoc_desc *devm_register_esoc_client(struct device *dev,
+static inline struct esoc_desc *devm_register_esoc_client(struct device *dev,
 							const char *name)
 {
 	return NULL;
 }
 
-void devm_unregister_esoc_client(struct device *dev,
+static inline void devm_unregister_esoc_client(struct device *dev,
 						struct esoc_desc *esoc_desc)
 {
 }
 
-int esoc_register_client_notifier(struct notifier_block *nb)
+static inline int esoc_register_client_notifier(struct notifier_block *nb)
 {
 	return -EPERM;
 }
 
-int esoc_register_client_hook(struct esoc_desc *desc,
+static inline int esoc_register_client_hook(struct esoc_desc *desc,
 				struct esoc_client_hook *client_hook)
 {
 	return -EPERM;
 }
 
-int esoc_unregister_client_hook(struct esoc_desc *desc,
+static inline int esoc_unregister_client_hook(struct esoc_desc *desc,
 				struct esoc_client_hook *client_hook)
 {
 	return -EPERM;
