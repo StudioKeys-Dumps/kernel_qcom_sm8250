@@ -10,6 +10,7 @@
 #include <linux/memblock.h>
 #include <linux/module.h>
 #include <linux/pci.h>
+#include <linux/iommu.h>
 #include <linux/pm_runtime.h>
 #include <linux/slab.h>
 #include <linux/uaccess.h>
@@ -1193,9 +1194,17 @@ static int mhi_qcom_register_controller(struct mhi_controller *mhi_cntrl,
 			ret = of_property_read_u32_array(of_node,
 						"qcom,iommu-dma-addr-pool",
 						addr_win, 2);
-			if (ret) {
-				of_node_put(of_node);
-				return -EINVAL;
+			if (!ret) {
+				mhi_cntrl->iova_stop = addr_win[0] + addr_win[1];
+			} else {
+				struct iommu_domain *domain =
+					iommu_get_domain_for_dev(mhi_cntrl->cntrl_dev);
+
+				if (!domain) {
+					of_node_put(of_node);
+					return -EINVAL;
+				}
+				mhi_cntrl->iova_stop = domain->geometry.aperture_end;
 			}
 
 			/*
@@ -1204,7 +1213,6 @@ static int mhi_qcom_register_controller(struct mhi_controller *mhi_cntrl,
 			 * outside of smmu domain
 			 */
 			mhi_cntrl->iova_start = 0;
-			mhi_cntrl->iova_stop = addr_win[0] + addr_win[1];
 		}
 
 		of_node_put(of_node);
