@@ -88,6 +88,7 @@ struct mdm_ctrl {
 	u32 status;
 	void __iomem *dbg_addr;
 	const struct mdm_pon_ops *pon_ops;
+	struct device_node *pon_np;
 	bool skip_restart_for_mdm_crash;
 };
 
