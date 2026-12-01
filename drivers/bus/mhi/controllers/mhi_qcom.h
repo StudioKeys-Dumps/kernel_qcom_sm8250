@@ -19,16 +19,18 @@
 #define MHI_CNTRL_LOG(fmt, ...) do {	\
 	struct mhi_qcom_priv *mhi_priv = \
 			mhi_controller_get_privdata(mhi_cntrl); \
-	ipc_log_string(mhi_priv->cntrl_ipc_log, "[I][%s] " fmt, __func__, \
-		       ##__VA_ARGS__); \
+	if (mhi_priv) \
+		ipc_log_string(mhi_priv->cntrl_ipc_log, "[I][%s] " fmt, \
+			       __func__, ##__VA_ARGS__); \
 } while (0)
 
 #define MHI_CNTRL_ERR(fmt, ...) do {	\
 	struct mhi_qcom_priv *mhi_priv = \
 			mhi_controller_get_privdata(mhi_cntrl); \
 	pr_err("[E][%s] " fmt, __func__, ##__VA_ARGS__); \
-	ipc_log_string(mhi_priv->cntrl_ipc_log, "[E][%s] " fmt, __func__, \
-		       ##__VA_ARGS__); \
+	if (mhi_priv) \
+		ipc_log_string(mhi_priv->cntrl_ipc_log, "[E][%s] " fmt, \
+			       __func__, ##__VA_ARGS__); \
 } while (0)
 
 extern const char * const mhi_ee_str[MHI_EE_MAX];
