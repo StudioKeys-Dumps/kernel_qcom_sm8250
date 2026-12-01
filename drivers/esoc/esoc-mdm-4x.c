@@ -979,15 +979,7 @@ static struct platform_driver mdm_driver = {
 	},
 };
 
-static int __init mdm_register(void)
+int __init mdm_register(void)
 {
 	return platform_driver_register(&mdm_driver);
 }
-module_init(mdm_register);
-
-static void __exit mdm_unregister(void)
-{
-	platform_driver_unregister(&mdm_driver);
-}
-module_exit(mdm_unregister);
-MODULE_LICENSE("GPL v2");
