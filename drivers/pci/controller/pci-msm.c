@@ -1276,6 +1276,7 @@ struct msm_pcie_dev_t {
 	bool gdsc_clk_drv_ss_nonvotable;
 	bool bdf_change_halt_en;
 	bool read_halt_en;
+	bool no_cfg_shift;
 
 	uint32_t pcie_parf_cesta_config;
 	uint32_t device_vendor_id;
@@ -4093,6 +4094,25 @@ static void msm_pcie_iatu_config_shift(struct msm_pcie_dev_t *dev, int nr, u8 ty
 	/* switch on region and enable config shift bit for multi-function */
 	msm_pcie_write_reg(iatu_base, iatu_ctrl2_offset,
 			(PCIE_ATU_REGION_ENABLE | PCIE_ATU_CFG_SHIFT_MODE));
+}
+
+/*
+ * Cores without iATU config shift support take the target BDF from LTAR,
+ * so point the bus 1 window at the single endpoint behind the root port.
+ */
+static void msm_pcie_iatu_config_cfg0_ep(struct msm_pcie_dev_t *dev,
+					 unsigned long host_addr, u32 host_end)
+{
+	void __iomem *iatu_base = dev->iatu;
+
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_CTRL2(0), 0);
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_CTRL1(0), PCIE20_CTRL1_TYPE_CFG0);
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_LBAR(0), lower_32_bits(host_addr));
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_UBAR(0), upper_32_bits(host_addr));
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_LAR(0), host_end);
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_LTAR(0), 1 << 24);
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_UTAR(0), 0);
+	msm_pcie_write_reg(iatu_base, PCIE_IATU_CTRL2(0), PCIE_ATU_REGION_ENABLE);
 }
 
 /**
@@ -6916,10 +6936,14 @@ static int msm_pcie_enable_link(struct msm_pcie_dev_t *dev)
 			dev->rc_idx, num_buses);
 
 	/* IATU configuration for bus 1 */
-	msm_pcie_iatu_config_shift(dev, 0, PCIE20_CTRL1_TYPE_CFG0,
-				cfg0_ecam_base, cfg0_ecam_limit);
+	if (dev->no_cfg_shift)
+		msm_pcie_iatu_config_cfg0_ep(dev, cfg0_ecam_base,
+					     cfg0_ecam_limit);
+	else
+		msm_pcie_iatu_config_shift(dev, 0, PCIE20_CTRL1_TYPE_CFG0,
+					   cfg0_ecam_base, cfg0_ecam_limit);
 
-	if (num_buses > 2) {
+	if (num_buses > 2 && !dev->no_cfg_shift) {
 		cfg1_ecam_base = cfg0_ecam_base + SZ_1M;
 		cfg1_ecam_limit = cfg1_ecam_base + (SZ_1M * (num_buses - 2)) - 1;
 
@@ -9377,6 +9401,8 @@ static void msm_pcie_read_dt(struct msm_pcie_dev_t *pcie_dev, int rc_idx,
 		pcie_dev->bdf_change_halt_en ? "" : "not");
 
 	pcie_dev->read_halt_en = of_property_read_bool(of_node, "qcom,read-halt-en");
+	pcie_dev->no_cfg_shift = of_property_read_bool(of_node,
+						"qcom,pcie-no-cfg-shift");
 	PCIE_DBG(pcie_dev, "read_halt_en is %s supported.\n", pcie_dev->read_halt_en ? "" : "not");
 
 	pcie_dev->l1_1_aspm_supported = pcie_dev->l1ss_supported;
