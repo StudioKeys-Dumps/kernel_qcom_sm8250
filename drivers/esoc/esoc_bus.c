@@ -379,19 +379,47 @@ static int __init esoc_init(void)
 {
 	int ret;
 
+	ret = msm_subsys_init();
+	if (ret) {
+		pr_err("msm_subsys bus register fail\n");
+		return ret;
+	}
 	ret = device_register(&esoc_bus);
 	if (ret) {
 		pr_err("esoc bus device register fail\n");
-		return ret;
+		put_device(&esoc_bus);
+		goto err_subsys;
 	}
 	ret = bus_register(&esoc_bus_type);
 	if (ret) {
 		pr_err("esoc bus register fail\n");
-		return ret;
+		goto err_bus_dev;
 	}
+	ret = esoc_dev_init();
+	if (ret)
+		goto err_bus;
+	ret = esoc_ssr_init();
+	if (ret)
+		goto err_dev;
+	ret = mdm_register();
+	if (ret)
+		goto err_ssr;
 	pr_debug("esoc bus registration done\n");
 	return 0;
+
+err_ssr:
+	esoc_ssr_exit();
+err_dev:
+	esoc_dev_exit();
+err_bus:
+	bus_unregister(&esoc_bus_type);
+err_bus_dev:
+	device_unregister(&esoc_bus);
+err_subsys:
+	msm_subsys_exit();
+	return ret;
 }
 
-subsys_initcall(esoc_init);
-MODULE_LICENSE("GPL v2");
+module_init(esoc_init);
+MODULE_DESCRIPTION("Qualcomm external SoC (modem) control");
+MODULE_LICENSE("GPL");

@@ -147,6 +147,9 @@ extern struct bus_type esoc_bus_type;
 /* Exported apis */
 void esoc_dev_exit(void);
 int esoc_dev_init(void);
+int esoc_ssr_init(void);
+void esoc_ssr_exit(void);
+int mdm_register(void);
 void esoc_clink_unregister(struct esoc_clink *esoc_dev);
 int esoc_clink_register(struct esoc_clink *esoc_dev);
 struct esoc_clink *get_esoc_clink(int id);
@@ -174,14 +177,7 @@ int esoc_clink_register_ssr(struct esoc_clink *esoc_clink);
 int esoc_clink_request_ssr(struct esoc_clink *esoc_clink);
 void esoc_clink_unregister_ssr(struct esoc_clink *esoc_clink);
 /* client notification */
-#ifdef CONFIG_ESOC_CLIENT
 void notify_esoc_clients(struct esoc_clink *esoc_clink, unsigned long evt);
-#else
-static inline void notify_esoc_clients(struct esoc_clink *esoc_clink,
-							unsigned long evt)
-{
-}
-#endif
 bool esoc_req_eng_enabled(struct esoc_clink *esoc_clink);
 bool esoc_cmd_eng_enabled(struct esoc_clink *esoc_clink);
 #endif

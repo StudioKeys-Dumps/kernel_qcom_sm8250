@@ -482,16 +482,12 @@ chrdev_unreg:
 	unregister_chrdev(esoc_major, "esoc");
 class_unreg:
 	class_destroy(esoc_class);
-	return 0;
+	return ret;
 }
 
-void __exit esoc_dev_exit(void)
+void esoc_dev_exit(void)
 {
 	bus_unregister_notifier(&esoc_bus_type, &esoc_dev_notifier);
 	class_destroy(esoc_class);
 	unregister_chrdev(esoc_major, "esoc-dev");
 }
-
-MODULE_LICENSE("GPL v2");
-module_init(esoc_dev_init);
-module_exit(esoc_dev_exit);

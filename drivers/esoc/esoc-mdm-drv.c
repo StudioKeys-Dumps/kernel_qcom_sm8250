@@ -635,5 +635,8 @@ int __init esoc_ssr_init(void)
 {
 	return esoc_drv_register(&esoc_ssr_drv);
 }
-module_init(esoc_ssr_init);
-MODULE_LICENSE("GPL v2");
+
+void esoc_ssr_exit(void)
+{
+	driver_unregister(&esoc_ssr_drv.driver);
+}
