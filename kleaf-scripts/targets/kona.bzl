@@ -57,6 +57,9 @@ def define_kona():
         build_boot_images = False,
         include_techpack_modules = False,
         techpack_modules = [
+            "datarmnet-ext/mem:{}_rmnet_mem",
+            "datarmnet:{}_rmnet_ctl",
+            "datarmnet:{}_rmnet_core",
             "display-drivers:{}_msm_drm",
             "graphics-kernel:{}_msm_kgsl",
             "securemsm-kernel:{}_smcinvoke_dlkm",

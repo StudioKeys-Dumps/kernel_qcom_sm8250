@@ -39,6 +39,21 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/bus/mhi/devices/mhi_dev_netdev",
+        out = "mhi_dev_netdev.ko",
+        config = "CONFIG_MHI_NETDEV",
+        srcs = [
+            # do not sort
+            "drivers/bus/mhi/devices/mhi_netdev.c",
+        ],
+        deps = [
+            # do not sort
+            "drivers/bus/mhi/host/mhi",
+            "kernel/trace/qcom_ipc_logging",
+        ],
+    )
+
+    registry.register(
         name = "drivers/bus/mhi/devices/mhi_dev_uci",
         out = "mhi_dev_uci.ko",
         config = "CONFIG_MHI_UCI",
