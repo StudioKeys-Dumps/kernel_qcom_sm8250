@@ -562,7 +562,8 @@ static netdev_tx_t mhi_netdev_xmit(struct sk_buff *skb, struct net_device *dev)
 	return res;
 }
 
-static int mhi_netdev_ioctl_extended(struct net_device *dev, struct ifreq *ifr)
+static int mhi_netdev_ioctl_extended(struct net_device *dev,
+				     void __user *data)
 {
 	struct rmnet_ioctl_extended_s ext_cmd;
 	int rc = 0;
@@ -570,7 +571,7 @@ static int mhi_netdev_ioctl_extended(struct net_device *dev, struct ifreq *ifr)
 	struct mhi_netdev *mhi_netdev = mhi_netdev_priv->mhi_netdev;
 	struct mhi_device *mhi_dev = mhi_netdev->mhi_dev;
 
-	rc = copy_from_user(&ext_cmd, ifr->ifr_ifru.ifru_data,
+	rc = copy_from_user(&ext_cmd, data,
 			    sizeof(struct rmnet_ioctl_extended_s));
 	if (rc)
 		return rc;
@@ -601,12 +602,13 @@ static int mhi_netdev_ioctl_extended(struct net_device *dev, struct ifreq *ifr)
 		break;
 	}
 
-	rc = copy_to_user(ifr->ifr_ifru.ifru_data, &ext_cmd,
+	rc = copy_to_user(data, &ext_cmd,
 			  sizeof(struct rmnet_ioctl_extended_s));
 	return rc;
 }
 
-static int mhi_netdev_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
+static int mhi_netdev_ioctl(struct net_device *dev, struct ifreq *ifr,
+			    void __user *data, int cmd)
 {
 	int rc = 0;
 	struct rmnet_ioctl_data_s ioctl_data;
@@ -616,13 +618,13 @@ static int mhi_netdev_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
 		break;
 	case RMNET_IOCTL_GET_LLP: /* get link protocol state */
 		ioctl_data.u.operation_mode = RMNET_MODE_LLP_IP;
-		if (copy_to_user(ifr->ifr_ifru.ifru_data, &ioctl_data,
+		if (copy_to_user(data, &ioctl_data,
 		    sizeof(struct rmnet_ioctl_data_s)))
 			rc = -EFAULT;
 		break;
 	case RMNET_IOCTL_GET_OPMODE: /* get operation mode */
 		ioctl_data.u.operation_mode = RMNET_MODE_LLP_IP;
-		if (copy_to_user(ifr->ifr_ifru.ifru_data, &ioctl_data,
+		if (copy_to_user(data, &ioctl_data,
 		    sizeof(struct rmnet_ioctl_data_s)))
 			rc = -EFAULT;
 		break;
@@ -638,7 +640,7 @@ static int mhi_netdev_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
 		rc = 0;
 		break;
 	case RMNET_IOCTL_EXTENDED:
-		rc = mhi_netdev_ioctl_extended(dev, ifr);
+		rc = mhi_netdev_ioctl_extended(dev, data);
 		break;
 	default:
 		/* don't fail any IOCTL right now */
@@ -652,7 +654,7 @@ static int mhi_netdev_ioctl(struct net_device *dev, struct ifreq *ifr, int cmd)
 static const struct net_device_ops mhi_netdev_ops_ip = {
 	.ndo_open = mhi_netdev_open,
 	.ndo_start_xmit = mhi_netdev_xmit,
-	.ndo_do_ioctl = mhi_netdev_ioctl,
+	.ndo_siocdevprivate = mhi_netdev_ioctl,
 	.ndo_change_mtu = mhi_netdev_change_mtu,
 	.ndo_set_mac_address = 0,
 	.ndo_validate_addr = 0,
