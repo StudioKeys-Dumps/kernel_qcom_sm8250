@@ -57,6 +57,8 @@ def define_kona():
         build_boot_images = False,
         include_techpack_modules = False,
         techpack_modules = [
+            "bt-kernel:{}_btpower",
+            "bt-kernel:{}_bt_fm_slim",
             "datarmnet-ext/mem:{}_rmnet_mem",
             "datarmnet:{}_rmnet_ctl",
             "datarmnet:{}_rmnet_core",
@@ -70,5 +72,12 @@ def define_kona():
             "securemsm-kernel:{}_qcedev-mod_dlkm",
             "securemsm-kernel:{}_qrng_dlkm",
             "securemsm-kernel:{}_qcrypto-msm_dlkm",
+            "wlan/platform:{}_cnss2",
+            "wlan/platform:{}_cnss_plat_ipc_qmi_svc",
+            "wlan/platform:{}_cnss_nl",
+            "wlan/platform:{}_cnss_prealloc",
+            "wlan/platform:{}_cnss_utils",
+            "wlan/platform:{}_wlan_firmware_service",
+            "wlan/qcacld-3.0:{}_qca_cld_qca6390",
         ],
     )
