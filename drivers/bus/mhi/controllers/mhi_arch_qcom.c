@@ -287,6 +287,7 @@ static void mhi_bl_dl_cb(struct mhi_device *mhi_device,
 	struct mhi_qcom_priv *mhi_priv = mhi_controller_get_privdata(mhi_cntrl);
 	struct arch_info *arch_info = mhi_priv->arch_info;
 	char *buf = mhi_result->buf_addr;
+	char *cursor = buf;
 	char *token, *delim = "\n";
 	int ret;
 
@@ -300,7 +301,7 @@ static void mhi_bl_dl_cb(struct mhi_device *mhi_device,
 
 	if (mhi_result->bytes_xferd >= MAX_MSG_SIZE) {
 		do {
-			token = strsep((char **)&buf, delim);
+			token = strsep(&cursor, delim);
 			if (token)
 				ipc_log_string(arch_info->boot_ipc_log, "%s %s",
 					       DLOG, token);
