@@ -12,10 +12,11 @@ _TECHPACK_UAPI_HEADERS = {
 }
 
 _LEGACY_AUDIO_UAPI_HEADERS = ("audio-kernel-legacy:uapi_headers", "include/uapi")
+_LEGACY_VIDEO_UAPI_HEADERS = ("video-driver-legacy:uapi_headers", "include/uapi")
 
-def _uses_legacy_audio(techpack_modules):
+def _uses_techpack(techpack_modules, techpack):
     for module in techpack_modules:
-        if module.startswith("audio-kernel-legacy:"):
+        if module.startswith(techpack + ":"):
             return True
     return False
 
@@ -26,14 +27,17 @@ def define_techpack_uapi_headers(stem, kernel_build, techpack_modules = []):
         stem: Target and variant prefix for generated rules.
         kernel_build: Kernel build providing the header sanitization tools.
         techpack_modules: Techpack modules of the target, used to pick
-            the legacy audio headers for targets that ship that stack.
+            the legacy audio and video headers for targets that ship
+            those stacks.
 
     Returns:
         Labels of archives containing the headers under usr/include.
     """
     headers = dict(_TECHPACK_UAPI_HEADERS)
-    if _uses_legacy_audio(techpack_modules):
+    if _uses_techpack(techpack_modules, "audio-kernel-legacy"):
         headers["audio"] = _LEGACY_AUDIO_UAPI_HEADERS
+    if _uses_techpack(techpack_modules, "video-driver-legacy"):
+        headers["video"] = _LEGACY_VIDEO_UAPI_HEADERS
 
     archives = []
     for name, (src, strip_prefix) in headers.items():
