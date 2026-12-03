@@ -11,18 +11,32 @@ _TECHPACK_UAPI_HEADERS = {
     "smmu_proxy": ("securemsm-kernel:smmu_proxy_uapi_headers", "include/uapi"),
 }
 
-def define_techpack_uapi_headers(stem, kernel_build):
+_LEGACY_AUDIO_UAPI_HEADERS = ("audio-kernel-legacy:uapi_headers", "include/uapi")
+
+def _uses_legacy_audio(techpack_modules):
+    for module in techpack_modules:
+        if module.startswith("audio-kernel-legacy:"):
+            return True
+    return False
+
+def define_techpack_uapi_headers(stem, kernel_build, techpack_modules = []):
     """Create sanitized techpack UAPI archives for a kernel variant.
 
     Args:
         stem: Target and variant prefix for generated rules.
         kernel_build: Kernel build providing the header sanitization tools.
+        techpack_modules: Techpack modules of the target, used to pick
+            the legacy audio headers for targets that ship that stack.
 
     Returns:
         Labels of archives containing the headers under usr/include.
     """
+    headers = dict(_TECHPACK_UAPI_HEADERS)
+    if _uses_legacy_audio(techpack_modules):
+        headers["audio"] = _LEGACY_AUDIO_UAPI_HEADERS
+
     archives = []
-    for name, (src, strip_prefix) in _TECHPACK_UAPI_HEADERS.items():
+    for name, (src, strip_prefix) in headers.items():
         target = "{}_{}_uapi_headers".format(stem, name)
         ddk_uapi_headers(
             name = target,
