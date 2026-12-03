@@ -498,13 +498,6 @@ int pd_phy_write(u16 hdr, const u8 *data, size_t data_len, enum pd_sop_type sop)
 		return -EINVAL;
 	}
 
-	/* Validate total length fits in TX_SIZE register (4 bits = max 15) */
-	if (total_len == 0 || total_len > 16) {
-		dev_err(pdphy->dev, "%s: invalid total length %zu\n",
-			__func__, total_len);
-		return -EINVAL;
-	}
-
 	ret = pdphy_reg_read(pdphy, &val, USB_PDPHY_RX_ACKNOWLEDGE, 1);
 	if (ret || val) {
 		dev_err(pdphy->dev, "%s: RX message pending\n", __func__);
