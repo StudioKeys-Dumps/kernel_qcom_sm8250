@@ -44,6 +44,8 @@ struct arch_info {
 	void *boot_ipc_log;
 	struct mhi_device *boot_dev;
 	size_t boot_len;
+	bool drv_supported;
+	bool drv_connected;
 };
 
 /* IPC log markers for bootup logger */
@@ -96,10 +98,33 @@ static int mhi_arch_set_bus_request(struct mhi_controller *mhi_cntrl, int index)
 	return 0;
 }
 
+static bool mhi_arch_root_port_drv_supported(struct pci_dev *pci_dev)
+{
+	struct pci_dev *root_port = pcie_find_root_port(pci_dev);
+	struct device_node *rc_node;
+
+	if (!root_port || !root_port->dev.of_node)
+		return false;
+
+	rc_node = root_port->dev.of_node->parent;
+
+	return rc_node && (of_property_read_bool(rc_node, "qcom,drv-supported") ||
+			   of_property_read_bool(rc_node, "qcom,drv-name"));
+}
+
+bool mhi_arch_drv_connected(struct mhi_controller *mhi_cntrl)
+{
+	struct mhi_qcom_priv *mhi_priv = mhi_controller_get_privdata(mhi_cntrl);
+	struct arch_info *arch_info = mhi_priv->arch_info;
+
+	return arch_info && arch_info->drv_supported && arch_info->drv_connected;
+}
+
 static void mhi_arch_pci_link_state_cb(struct msm_pcie_notify *notify)
 {
 	struct mhi_controller *mhi_cntrl = notify->data;
 	struct mhi_qcom_priv *mhi_priv = mhi_controller_get_privdata(mhi_cntrl);
+	struct arch_info *arch_info = mhi_priv->arch_info;
 
 	switch (notify->event) {
 	case MSM_PCIE_EVENT_WAKEUP:
@@ -116,6 +141,14 @@ static void mhi_arch_pci_link_state_cb(struct msm_pcie_notify *notify)
 
 		pm_runtime_mark_last_busy(mhi_cntrl->cntrl_dev);
 		pm_request_autosuspend(mhi_cntrl->cntrl_dev);
+		break;
+	case MSM_PCIE_EVENT_DRV_CONNECT:
+		MHI_CNTRL_LOG("Received DRV connect signal\n");
+		arch_info->drv_connected = true;
+		break;
+	case MSM_PCIE_EVENT_DRV_DISCONNECT:
+		MHI_CNTRL_LOG("Received DRV disconnect signal\n");
+		arch_info->drv_connected = false;
 		break;
 	default:
 		MHI_CNTRL_LOG("Unhandled event: 0x%x\n", notify->event);
@@ -493,6 +526,12 @@ int mhi_arch_pcie_init(struct mhi_controller *mhi_cntrl)
 			(MSM_PCIE_EVENT_WAKEUP) :
 			(MSM_PCIE_EVENT_WAKEUP | MSM_PCIE_EVENT_L1SS_TIMEOUT);
 
+		arch_info->drv_supported =
+			mhi_arch_root_port_drv_supported(pci_dev);
+		if (arch_info->drv_supported)
+			reg_event->events |= MSM_PCIE_EVENT_DRV_CONNECT |
+					     MSM_PCIE_EVENT_DRV_DISCONNECT;
+
 		reg_event->user = pci_dev;
 		reg_event->callback = mhi_arch_pci_link_state_cb;
 		reg_event->notify.data = mhi_cntrl;
@@ -562,6 +601,64 @@ int mhi_arch_pcie_init(struct mhi_controller *mhi_cntrl)
 					cur_link_info->target_link_speed);
 }
 
+static int mhi_arch_drv_suspend(struct mhi_controller *mhi_cntrl)
+{
+	struct pci_dev *pci_dev = to_pci_dev(mhi_cntrl->cntrl_dev);
+	struct mhi_link_info *cur_link_info = &mhi_cntrl->mhi_link_info;
+	struct mhi_link_info gen1_link_info;
+	bool bw_switched = false;
+	int ret;
+
+	if (cur_link_info->target_link_speed != PCI_EXP_LNKSTA_CLS_2_5GB) {
+		gen1_link_info.target_link_speed = PCI_EXP_LNKSTA_CLS_2_5GB;
+		gen1_link_info.target_link_width =
+					cur_link_info->target_link_width;
+
+		ret = msm_pcie_set_link_bandwidth(pci_dev,
+					gen1_link_info.target_link_speed,
+					gen1_link_info.target_link_width);
+		if (ret) {
+			MHI_CNTRL_ERR("Failed to switch Gen1 speed\n");
+			return -EBUSY;
+		}
+
+		mhi_arch_set_bus_request(mhi_cntrl, 0);
+		bw_switched = true;
+	}
+
+	ret = msm_pcie_pm_control(MSM_PCIE_DRV_SUSPEND, pci_dev->bus->number,
+				  pci_dev, NULL, mhi_cntrl->wake_set ?
+				  MSM_PCIE_CONFIG_NO_L1SS_TO : 0);
+	if (ret && bw_switched)
+		mhi_arch_pcie_scale_bw(mhi_cntrl, pci_dev, cur_link_info);
+
+	return ret;
+}
+
+static int mhi_arch_drv_resume(struct mhi_controller *mhi_cntrl)
+{
+	struct pci_dev *pci_dev = to_pci_dev(mhi_cntrl->cntrl_dev);
+	struct mhi_link_info *cur_info = &mhi_cntrl->mhi_link_info;
+	int ret;
+
+	ret = msm_pcie_pm_control(MSM_PCIE_RESUME, pci_dev->bus->number,
+				  pci_dev, NULL, 0);
+	if (ret)
+		return ret;
+
+	if (cur_info->target_link_speed == PCI_EXP_LNKSTA_CLS_2_5GB) {
+		mhi_arch_set_bus_request(mhi_cntrl, cur_info->target_link_speed);
+		return 0;
+	}
+
+	if (mhi_arch_pcie_scale_bw(mhi_cntrl, pci_dev, cur_info))
+		MHI_CNTRL_ERR("Failed to honor bw request: speed:0x%x width:0x%x\n",
+			      cur_info->target_link_speed,
+			      cur_info->target_link_width);
+
+	return 0;
+}
+
 int mhi_arch_link_suspend(struct mhi_controller *mhi_cntrl)
 {
 	struct mhi_qcom_priv *mhi_priv = mhi_controller_get_privdata(mhi_cntrl);
@@ -601,6 +698,8 @@ int mhi_arch_link_suspend(struct mhi_controller *mhi_cntrl)
 		mhi_arch_set_bus_request(mhi_cntrl, 0);
 		break;
 	case MHI_FAST_LINK_OFF:
+		ret = mhi_arch_drv_suspend(mhi_cntrl);
+		break;
 	case MHI_ACTIVE_STATE:
 	case MHI_FAST_LINK_ON:/* keeping link on do nothing */
 	default:
@@ -677,6 +776,8 @@ int mhi_arch_link_resume(struct mhi_controller *mhi_cntrl)
 		ret = __mhi_arch_link_resume(mhi_cntrl);
 		break;
 	case MHI_FAST_LINK_OFF:
+		ret = mhi_arch_drv_resume(mhi_cntrl);
+		break;
 	case MHI_ACTIVE_STATE:
 	case MHI_FAST_LINK_ON:
 	default:
