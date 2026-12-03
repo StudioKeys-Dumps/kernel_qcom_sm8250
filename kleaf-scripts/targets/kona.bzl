@@ -73,6 +73,7 @@ def define_kona():
             "securemsm-kernel:{}_qcedev-mod_dlkm",
             "securemsm-kernel:{}_qrng_dlkm",
             "securemsm-kernel:{}_qcrypto-msm_dlkm",
+            "video-driver-legacy:{}_modules",
             "wlan/platform:{}_cnss2",
             "wlan/platform:{}_cnss_plat_ipc_qmi_svc",
             "wlan/platform:{}_cnss_nl",
