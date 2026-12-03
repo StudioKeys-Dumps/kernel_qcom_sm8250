@@ -112,8 +112,14 @@ void mhi_arch_mission_mode_enter(struct mhi_controller *mhi_cntrl);
 u64 mhi_arch_time_get(struct mhi_controller *mhi_cntrl);
 int mhi_arch_link_lpm_disable(struct mhi_controller *mhi_cntrl);
 int mhi_arch_link_lpm_enable(struct mhi_controller *mhi_cntrl);
+bool mhi_arch_drv_connected(struct mhi_controller *mhi_cntrl);
 
 #else
+
+static inline bool mhi_arch_drv_connected(struct mhi_controller *mhi_cntrl)
+{
+	return false;
+}
 
 static inline int mhi_arch_pcie_init(struct mhi_controller *mhi_cntrl)
 {
