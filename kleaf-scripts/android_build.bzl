@@ -255,6 +255,7 @@ def define_single_android_build(
     techpack_uapi_headers = define_techpack_uapi_headers(
         stem = stem,
         kernel_build = base_kernel,
+        techpack_modules = techpack_modules,
     )
 
     hermetic_genrule(
