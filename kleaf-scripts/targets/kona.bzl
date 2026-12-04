@@ -58,6 +58,7 @@ def define_kona():
         include_techpack_modules = False,
         techpack_modules = [
             "audio-kernel-legacy:{}_modules",
+            "camera-kernel-legacy:{}_modules",
             "bt-kernel:{}_btpower",
             "bt-kernel:{}_bt_fm_slim",
             "datarmnet-ext/mem:{}_rmnet_mem",
