@@ -186,7 +186,7 @@ static int pm8008_write(struct regmap *regmap, u16 reg, const u8 *val,
 {
 	int rc;
 
-	pr_debug("Writing 0x%02x to 0x%04x\n", val, reg);
+	pr_debug("Writing %*ph to 0x%04x\n", count, val, reg);
 	rc = regmap_bulk_write(regmap, reg, val, count);
 	if (rc < 0)
 		pr_err("failed to write 0x%04x\n", reg);
@@ -1087,7 +1087,7 @@ static int pm8008_chip_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int pm8008_chip_remove(struct platform_device *pdev)
+static void pm8008_chip_remove(struct platform_device *pdev)
 {
 	struct pm8008_chip *chip = platform_get_drvdata(pdev);
 	int rc;
@@ -1096,8 +1096,6 @@ static int pm8008_chip_remove(struct platform_device *pdev)
 				CHIP_ENABLE_BIT, 0);
 	if (rc  < 0)
 		pr_err("failed to disable chip rc=%d\n", rc);
-
-	return 0;
 }
 
 #ifdef CONFIG_PM_SLEEP
