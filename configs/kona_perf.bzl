@@ -337,6 +337,7 @@ kona_perf_config = {
     "CONFIG_SCSI_UFS_CRYPTO_QTI": "m",
     "CONFIG_SCSI_UFS_QCOM": "m",
     "CONFIG_SENSORS_QTI_AMOLED_ECM": "m",
+    "CONFIG_SENSORS_SSC": "m",
     "CONFIG_SERIAL_DEV_BUS": "n",
     "CONFIG_SERIAL_MSM_GENI": "m",
     "CONFIG_SLIMBUS": "m",
