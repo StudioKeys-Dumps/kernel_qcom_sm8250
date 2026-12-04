@@ -184,6 +184,20 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/regulator/qcom_pm8008-regulator",
+        out = "qcom_pm8008-regulator.ko",
+        config = "CONFIG_REGULATOR_QTI_PM8008",
+        srcs = [
+            # do not sort
+            "drivers/regulator/qcom_pm8008-regulator.c",
+        ],
+        deps = [
+            # do not sort
+            "drivers/regulator/debug-regulator",
+        ],
+    )
+
+    registry.register(
         name = "drivers/regulator/qcom-pm8008-regulator",
         out = "qcom-pm8008-regulator.ko",
         config = "CONFIG_REGULATOR_QCOM_PM8008",
