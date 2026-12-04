@@ -64,6 +64,7 @@ def define_kona():
             "datarmnet:{}_rmnet_ctl",
             "datarmnet:{}_rmnet_core",
             "display-drivers:{}_msm_drm",
+            "dsp-kernel-legacy:{}_modules",
             "graphics-kernel:{}_msm_kgsl",
             "securemsm-kernel:{}_smcinvoke_dlkm",
             "securemsm-kernel:{}_tz_log_dlkm",
