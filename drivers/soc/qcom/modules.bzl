@@ -2007,6 +2007,16 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/soc/qcom/sensors_ssc",
+        out = "sensors_ssc.ko",
+        config = "CONFIG_SENSORS_SSC",
+        srcs = [
+            # do not sort
+            "drivers/soc/qcom/sensors_ssc.c",
+        ],
+    )
+
+    registry.register(
         name = "drivers/soc/qcom/qdss_bridge",
         out = "qdss_bridge.ko",
         config = "CONFIG_QCOM_QDSS_BRIDGE",
