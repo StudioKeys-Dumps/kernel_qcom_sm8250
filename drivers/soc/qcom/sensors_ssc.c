@@ -424,7 +424,7 @@ class_create_err:
 	return -ENODEV;
 }
 
-static int sensors_ssc_remove(struct platform_device *pdev)
+static void sensors_ssc_remove(struct platform_device *pdev)
 {
 	slpi_loader_remove(pdev);
 	cdev_del(sns_ctl.cdev);
@@ -433,8 +433,6 @@ static int sensors_ssc_remove(struct platform_device *pdev)
 	device_destroy(sns_ctl.dev_class, sns_ctl.dev_num);
 	unregister_chrdev_region(sns_ctl.dev_num, 1);
 	class_destroy(sns_ctl.dev_class);
-
-	return 0;
 }
 
 static const struct of_device_id msm_ssc_sensors_dt_match[] = {
