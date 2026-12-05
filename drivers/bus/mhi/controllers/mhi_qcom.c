@@ -615,6 +615,7 @@ void mhi_deinit_pci_dev(struct pci_dev *pci_dev,
 			const struct mhi_pci_dev_info *dev_info)
 {
 	struct mhi_controller *mhi_cntrl = dev_get_drvdata(&pci_dev->dev);
+	struct mhi_qcom_priv *mhi_priv;
 
 	if (!mhi_cntrl)
 		return;
@@ -623,13 +624,17 @@ void mhi_deinit_pci_dev(struct pci_dev *pci_dev,
 	pm_runtime_dont_use_autosuspend(mhi_cntrl->cntrl_dev);
 	pm_runtime_disable(mhi_cntrl->cntrl_dev);
 
-	pci_free_irq_vectors(pci_dev);
-	kfree(mhi_cntrl->irq);
-	mhi_cntrl->irq = NULL;
+	/* The MHI core holds its IRQs until the controller is unregistered */
+	mhi_priv = mhi_controller_get_privdata(mhi_cntrl);
+	if (!mhi_priv || mhi_priv->driver_remove) {
+		pci_free_irq_vectors(pci_dev);
+		kfree(mhi_cntrl->irq);
+		mhi_cntrl->irq = NULL;
+		mhi_cntrl->nr_irqs = 0;
+	}
 	iounmap(mhi_cntrl->regs);
 	mhi_cntrl->regs = NULL;
 	mhi_cntrl->reg_len = 0;
-	mhi_cntrl->nr_irqs = 0;
 	pci_clear_master(pci_dev);
 	pci_release_region(pci_dev, dev_info->bar_num);
 	pci_disable_device(pci_dev);
@@ -674,6 +679,11 @@ static int mhi_init_pci_dev(struct pci_dev *pci_dev,
 		goto error_ioremap;
 	}
 
+	if (mhi_cntrl->irq) {
+		pci_restore_msi_state(pci_dev);
+		goto configure_rpm;
+	}
+
 	/* reserved MSI for BHI plus one for each event ring */
 	mhi_cntrl->nr_irqs = dev_info->config->num_events + 1;
 
@@ -699,7 +709,7 @@ static int mhi_init_pci_dev(struct pci_dev *pci_dev,
 		}
 	}
 
-	/* configure runtime pm */
+configure_rpm:
 	pm_runtime_set_autosuspend_delay(mhi_cntrl->cntrl_dev,
 					 MHI_RPM_SUSPEND_TMR_MS);
 	pm_runtime_use_autosuspend(mhi_cntrl->cntrl_dev);
@@ -1425,10 +1435,10 @@ void mhi_pci_remove(struct pci_dev *pci_dev)
 	mhi_priv->driver_remove = true;
 	mhi_arch_pcie_deinit(mhi_cntrl);
 
+	mhi_unregister_controller(mhi_cntrl);
+
 	/* turn the link off */
 	mhi_deinit_pci_dev(pci_dev, mhi_priv->dev_info);
-
-	mhi_unregister_controller(mhi_cntrl);
 	kfree(mhi_priv);
 	mhi_free_controller(mhi_cntrl);
 }
