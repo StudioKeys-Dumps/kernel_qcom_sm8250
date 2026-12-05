@@ -57,6 +57,7 @@ qcom-dload-mode.ko
 pinctrl-msm.ko
 pinctrl-kona.ko
 qcom_tsens.ko
+msm-tsens-driver.ko
 qcom-ipcc.ko
 qcom-reboot-reason.ko
 qcom-scm.ko
