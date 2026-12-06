@@ -77,6 +77,7 @@ def define_kona():
             "securemsm-kernel:{}_qrng_dlkm",
             "securemsm-kernel:{}_qcrypto-msm_dlkm",
             "synx-kernel-legacy:{}_modules",
+            "touch-drivers:{}_nt36532",
             "video-driver-legacy:{}_modules",
             "wlan/platform:{}_cnss2",
             "wlan/platform:{}_cnss_plat_ipc_qmi_svc",
