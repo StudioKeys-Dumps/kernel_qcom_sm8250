@@ -449,7 +449,9 @@ static void mhi_sat_process_cmds(struct mhi_sat_cntrl *sat_cntrl,
 
 			buf->phys_addr = MHI_TRE_GET_PTR(pkt);
 			buf->len = MHI_TRE_GET_SIZE(pkt);
-			buf->is_io = MHI_TRE_IS_IO_ADDR_TYPE(pkt);
+			/* Older DSP firmware does not flag MMIO addresses */
+			buf->is_io = MHI_TRE_IS_IO_ADDR_TYPE(pkt) ||
+				     !pfn_valid(PHYS_PFN(buf->phys_addr));
 
 			if (buf->is_io) {
 				iova = dma_map_resource(parent_dev,
