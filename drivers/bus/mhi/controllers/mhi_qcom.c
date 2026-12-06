@@ -75,6 +75,17 @@
 		.channel = ch_num,					\
 	}
 
+#define MHI_CHANNEL_CONFIG_SAT(ch_num, ch_name, ev_ring)		\
+	{								\
+		.dir = DMA_BIDIRECTIONAL,				\
+		.num = ch_num,						\
+		.name = ch_name,					\
+		.num_elements = 1,					\
+		.event_ring = ev_ring,					\
+		.ee_mask = BIT(MHI_EE_AMSS),				\
+		.offload_channel = true,				\
+	}
+
 static const struct mhi_channel_config modem_qcom_sdx55_mhi_channels[] = {
 	MHI_CHANNEL_CONFIG_UL(2, "SAHARA", 128, 1, MHI_EE_SBL,
 			      MHI_DB_BRST_DISABLE, false, 0, false, false, 0),
@@ -139,6 +150,14 @@ static const struct mhi_channel_config modem_qcom_sdx55_mhi_channels[] = {
 	MHI_CHANNEL_CONFIG_DL(33, "DUN", 64, 3, MHI_EE_AMSS,
 			      MHI_DB_BRST_DISABLE, false, 0, false, false,
 			      false, false, 0, 0),
+	MHI_CHANNEL_CONFIG_SAT(50, "ADSP_0", 4),
+	MHI_CHANNEL_CONFIG_SAT(51, "ADSP_1", 4),
+	MHI_CHANNEL_CONFIG_SAT(52, "SLPI_0", 5),
+	MHI_CHANNEL_CONFIG_SAT(53, "SLPI_1", 5),
+	MHI_CHANNEL_CONFIG_SAT(70, "ADSP_2", 4),
+	MHI_CHANNEL_CONFIG_SAT(71, "ADSP_3", 4),
+	MHI_CHANNEL_CONFIG_SAT(72, "SLPI_2", 5),
+	MHI_CHANNEL_CONFIG_SAT(73, "SLPI_3", 5),
 	MHI_CHANNEL_CONFIG_UL(100, "IP_HW0", 512, 7, MHI_EE_AMSS,
 			      MHI_DB_BRST_ENABLE, false, 0, false, true, 0),
 	MHI_CHANNEL_CONFIG_DL(101, "IP_HW0", 512, 8, MHI_EE_AMSS,
