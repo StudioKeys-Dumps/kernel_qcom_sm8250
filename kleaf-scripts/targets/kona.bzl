@@ -57,6 +57,7 @@ def define_kona():
         build_boot_images = False,
         include_techpack_modules = False,
         techpack_modules = [
+            "nxp/opensource/driver:{}_nxp-nci",
             "qcom/opensource/audio-kernel-legacy:{}_modules",
             "qcom/opensource/camera-kernel-legacy:{}_modules",
             "qcom/opensource/bt-kernel:{}_btpower",
