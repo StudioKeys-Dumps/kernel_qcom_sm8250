@@ -91,6 +91,8 @@ obj-$(CONFIG_MSM_PERFORMANCE) += msm_performance.o
 
 obj-$(CONFIG_QCOM_PANEL_EVENT_NOTIFIER) += panel_event_notifier.o
 
+obj-$(CONFIG_QPNP_PBS) += qpnp-pbs.o
+
 obj-$(CONFIG_QCOM_PCIE_PDC) += pcie-pdc.o
 
 obj-$(CONFIG_MSM_POWER_STATE) += power_state.o
