@@ -411,7 +411,7 @@ def define_single_android_build(
         dist_data.extend(define_techpack_modules(stem, name, variant))
     else:
         dist_data.extend([
-            "//{}/qcom/opensource/{}".format(SOC_MODULES_REPO_PATH, module.format(stem))
+            "//{}/{}".format(SOC_MODULES_REPO_PATH, module.format(stem))
             for module in techpack_modules
         ])
 
