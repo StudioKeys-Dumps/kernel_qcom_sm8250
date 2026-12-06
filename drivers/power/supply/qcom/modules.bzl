@@ -68,6 +68,7 @@ def register_modules(registry):
             # do not sort
             "drivers/power/supply/qcom/pmic-voter",
             "drivers/mfd/qcom-spmi-pmic",
+            "drivers/soc/qcom/qpnp-pbs",
         ],
     )
 

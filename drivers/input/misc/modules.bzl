@@ -21,6 +21,7 @@ def register_modules(registry):
         deps = [
             # do not sort
             "drivers/power/supply/qti_battery_charger",
+            "drivers/soc/qcom/qpnp-pbs",
             "drivers/soc/qcom/panel_event_notifier",
             "drivers/soc/qcom/qti_pmic_glink",
             "drivers/soc/qcom/pdr_interface",

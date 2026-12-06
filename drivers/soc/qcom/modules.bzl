@@ -684,6 +684,16 @@ def register_modules(registry):
     )
 
     registry.register(
+        name = "drivers/soc/qcom/qpnp-pbs",
+        out = "qpnp-pbs.ko",
+        config = "CONFIG_QPNP_PBS",
+        srcs = [
+            # do not sort
+            "drivers/soc/qcom/qpnp-pbs.c",
+        ],
+    )
+
+    registry.register(
         name = "drivers/soc/qcom/pcie-pdc",
         out = "pcie-pdc.ko",
         config = "CONFIG_QCOM_PCIE_PDC",
