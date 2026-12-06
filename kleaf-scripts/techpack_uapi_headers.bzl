@@ -34,9 +34,9 @@ def define_techpack_uapi_headers(stem, kernel_build, techpack_modules = []):
         Labels of archives containing the headers under usr/include.
     """
     headers = dict(_TECHPACK_UAPI_HEADERS)
-    if _uses_techpack(techpack_modules, "audio-kernel-legacy"):
+    if _uses_techpack(techpack_modules, "qcom/opensource/audio-kernel-legacy"):
         headers["audio"] = _LEGACY_AUDIO_UAPI_HEADERS
-    if _uses_techpack(techpack_modules, "video-driver-legacy"):
+    if _uses_techpack(techpack_modules, "qcom/opensource/video-driver-legacy"):
         headers["video"] = _LEGACY_VIDEO_UAPI_HEADERS
 
     archives = []
