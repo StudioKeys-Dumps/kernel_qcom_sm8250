@@ -1160,6 +1160,10 @@ static const struct mhi_device_id mhi_sat_dev_match_table[] = {
 	{ .chan = "ADSP_1", .driver_data = SUBSYS_ADSP },
 	{ .chan = "ADSP_2", .driver_data = SUBSYS_ADSP },
 	{ .chan = "ADSP_3", .driver_data = SUBSYS_ADSP },
+	{ .chan = "SLPI_0", .driver_data = SUBSYS_SLPI },
+	{ .chan = "SLPI_1", .driver_data = SUBSYS_SLPI },
+	{ .chan = "SLPI_2", .driver_data = SUBSYS_SLPI },
+	{ .chan = "SLPI_3", .driver_data = SUBSYS_SLPI },
 	{},
 };
 
