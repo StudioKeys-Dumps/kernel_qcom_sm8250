@@ -6,6 +6,7 @@ def register_modules(registry):
         srcs = [
             # do not sort
             "drivers/video/backlight/ktz8866.c",
+            "drivers/video/backlight/ktz8866_remap.h",
         ],
     )
 
