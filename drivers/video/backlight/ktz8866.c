@@ -13,8 +13,12 @@
 #include <linux/of.h>
 #include <linux/regmap.h>
 
+#include "ktz8866_remap.h"
+
 #define DEFAULT_BRIGHTNESS 1500
 #define MAX_BRIGHTNESS 2047
+#define MAX_BRIGHTNESS_HBM 4095
+#define HBM_THRESHOLD 1700
 #define REG_MAX 0x15
 
 /* reg */
@@ -47,6 +51,7 @@ struct ktz8866 {
 	struct i2c_client *client;
 	struct regmap *regmap;
 	bool led_on;
+	bool hbm_remap;
 	struct gpio_desc *enable_gpio;
 };
 
@@ -68,10 +73,25 @@ static int ktz8866_update_bits(struct ktz8866 *ktz, unsigned int reg,
 	return regmap_update_bits(ktz->regmap, reg, mask, val);
 }
 
+static unsigned int ktz8866_hbm_remap(unsigned int brightness)
+{
+	if (brightness <= MAX_BRIGHTNESS)
+		brightness = brightness * HBM_THRESHOLD / MAX_BRIGHTNESS;
+	else
+		brightness = (brightness - MAX_BRIGHTNESS - 1) *
+			     (MAX_BRIGHTNESS - HBM_THRESHOLD) / MAX_BRIGHTNESS +
+			     HBM_THRESHOLD;
+
+	return ktz8866_exp_remap[brightness];
+}
+
 static int ktz8866_backlight_update_status(struct backlight_device *backlight_dev)
 {
 	struct ktz8866 *ktz = bl_get_data(backlight_dev);
 	unsigned int brightness = backlight_get_brightness(backlight_dev);
+
+	if (ktz->hbm_remap)
+		brightness = ktz8866_hbm_remap(brightness);
 
 	if (!ktz->led_on && brightness > 0) {
 		ktz8866_update_bits(ktz, BL_EN, BL_EN_BIT, BL_EN_BIT);
@@ -130,6 +150,7 @@ static int ktz8866_probe(struct i2c_client *client)
 	struct backlight_properties props;
 	struct ktz8866 *ktz;
 	int ret = 0;
+	u32 val;
 
 	ktz = devm_kzalloc(&client->dev, sizeof(*ktz), GFP_KERNEL);
 	if (!ktz)
@@ -153,8 +174,11 @@ static int ktz8866_probe(struct i2c_client *client)
 
 	memset(&props, 0, sizeof(props));
 	props.type = BACKLIGHT_RAW;
-	props.max_brightness = MAX_BRIGHTNESS;
+	ktz->hbm_remap = of_property_read_bool(client->dev.of_node, "xiaomi,hbm-remap");
+	props.max_brightness = ktz->hbm_remap ? MAX_BRIGHTNESS_HBM : MAX_BRIGHTNESS;
 	props.brightness = DEFAULT_BRIGHTNESS;
+	if (!of_property_read_u32(client->dev.of_node, "default-brightness", &val))
+		props.brightness = min_t(u32, val, props.max_brightness);
 	props.scale = BACKLIGHT_SCALE_LINEAR;
 
 	backlight_dev = devm_backlight_device_register(&client->dev, "ktz8866-backlight",
