@@ -315,6 +315,9 @@ int smb5_iio_set_prop(struct smb_charger *chg, int channel, int val)
 		break;
 	case PSY_IIO_PD_USB_SUSPEND_SUPPORTED:
 		chg->system_suspend_supported = val;
+		if (!val)
+			rc = vote(chg->usb_icl_votable,
+				PD_SUSPEND_SUPPORTED_VOTER, false, 0);
 		break;
 	case PSY_IIO_CTM_CURRENT_MAX:
 		rc = vote(chg->usb_icl_votable, CTM_VOTER,
