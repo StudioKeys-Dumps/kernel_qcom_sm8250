@@ -69,6 +69,7 @@ def define_kona():
             "qcom/opensource/display-drivers:{}_msm_drm",
             "qcom/opensource/dsp-kernel-legacy:{}_modules",
             "qcom/opensource/graphics-kernel:{}_msm_kgsl",
+            "qcom/opensource/mm-drivers/msm_ext_display:{}_msm_ext_display",
             "qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm",
             "qcom/opensource/securemsm-kernel:{}_tz_log_dlkm",
             "qcom/opensource/securemsm-kernel:{}_qseecom_dlkm",
