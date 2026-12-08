@@ -37,10 +37,16 @@ enum panel_event_notification_type {
 	DRM_PANEL_EVENT_MAX
 };
 
+/*
+ * @keep_power: set by a client on an early blank to have the panel stay powered
+ *              while it is blanked, for a touch controller that is part of the
+ *              panel and has to detect wakeup gestures
+ */
 struct panel_event_notification_data {
 	u32 old_fps;
 	u32 new_fps;
 	bool early_trigger;
+	bool keep_power;
 };
 
 struct panel_event_notification {
