@@ -158,6 +158,7 @@ static const struct mhi_channel_config modem_qcom_sdx55_mhi_channels[] = {
 	MHI_CHANNEL_CONFIG_SAT(71, "ADSP_3", 4),
 	MHI_CHANNEL_CONFIG_SAT(72, "SLPI_2", 5),
 	MHI_CHANNEL_CONFIG_SAT(73, "SLPI_3", 5),
+	MHI_CHANNEL_CONFIG_SAT(80, "AUDIO_VOICE_0", 0),
 	MHI_CHANNEL_CONFIG_UL(100, "IP_HW0", 512, 7, MHI_EE_AMSS,
 			      MHI_DB_BRST_ENABLE, false, 0, false, true, 0),
 	MHI_CHANNEL_CONFIG_DL(101, "IP_HW0", 512, 8, MHI_EE_AMSS,
