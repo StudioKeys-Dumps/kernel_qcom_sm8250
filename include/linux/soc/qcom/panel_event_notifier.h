@@ -41,6 +41,7 @@ struct panel_event_notification_data {
 	u32 old_fps;
 	u32 new_fps;
 	bool early_trigger;
+	bool keep_power;
 };
 
 struct panel_event_notification {
