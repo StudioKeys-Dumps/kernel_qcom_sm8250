@@ -82,6 +82,7 @@ def define_kona():
             "qcom/opensource/securemsm-kernel:{}_qrng_dlkm",
             "qcom/opensource/securemsm-kernel:{}_qcrypto-msm_dlkm",
             "qcom/opensource/synx-kernel-legacy:{}_modules",
+            "qcom/opensource/touch-drivers:{}_xiaomi_touch",
             "qcom/opensource/touch-drivers:{}_nt36532",
             "qcom/opensource/video-driver-legacy:{}_modules",
             "qcom/opensource/wlan/platform:{}_cnss2",
