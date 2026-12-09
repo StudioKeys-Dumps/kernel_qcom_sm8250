@@ -789,7 +789,10 @@ static int qcom_dcvs_path_probe(struct platform_device *pdev)
 
 	switch (path_type) {
 	case DCVS_SLOW_PATH:
-		if (hw->type == DCVS_DDR || hw->type == DCVS_LLCC
+		if (hw->type == DCVS_DDRQOS
+				&& of_property_present(dev->of_node, "qcom,qmp"))
+			ret = setup_qmp_sp_device(dev, hw, path);
+		else if (hw->type == DCVS_DDR || hw->type == DCVS_LLCC
 					|| hw->type == DCVS_DDRQOS
 					|| hw->type == DCVS_UBWCP)
 			ret = setup_icc_sp_device(dev, hw, path);
@@ -897,6 +900,34 @@ static int qcom_dcvs_probe(struct platform_device *pdev)
 	return 0;
 }
 
+/* Of the paths, only those voting through the AOP have driver data */
+static struct dcvs_path *get_qmp_path(struct device *dev)
+{
+	const struct qcom_dcvs_spec *spec = of_device_get_match_data(dev);
+
+	if (!spec || spec->type != QCOM_DCVS_PATH)
+		return NULL;
+
+	return dev_get_drvdata(dev);
+}
+
+static int qcom_dcvs_suspend(struct device *dev)
+{
+	struct dcvs_path *path = get_qmp_path(dev);
+
+	return path ? qmp_sp_suspend(path) : 0;
+}
+
+static int qcom_dcvs_resume(struct device *dev)
+{
+	struct dcvs_path *path = get_qmp_path(dev);
+
+	return path ? qmp_sp_resume(path) : 0;
+}
+
+static DEFINE_SIMPLE_DEV_PM_OPS(qcom_dcvs_pm_ops, qcom_dcvs_suspend,
+				qcom_dcvs_resume);
+
 static const struct qcom_dcvs_spec spec[] = {
 	[0] = { QCOM_DCVS_DEV },
 	[1] = { QCOM_DCVS_HW },
@@ -914,6 +945,7 @@ static struct platform_driver qcom_dcvs_driver = {
 	.probe = qcom_dcvs_probe,
 	.driver = {
 		.name = "qcom-dcvs",
+		.pm = pm_sleep_ptr(&qcom_dcvs_pm_ops),
 		.of_match_table = qcom_dcvs_match_table,
 		.suppress_bind_attrs = true,
 	},
