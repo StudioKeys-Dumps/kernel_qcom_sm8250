@@ -560,11 +560,13 @@ static struct devfreq_governor msm_adreno_tz = {
 	.name = "msm-adreno-tz",
 	.get_target_freq = tz_get_target_freq,
 	.event_handler = tz_handler,
-	.flags = DEVFREQ_GOV_FLAG_IMMUTABLE,
 };
 
 int msm_adreno_tz_reinit(struct devfreq *devfreq)
 {
+	if (!devfreq || devfreq->governor != &msm_adreno_tz)
+		return 0;
+
 	return __tz_init(devfreq);
 }
 EXPORT_SYMBOL_GPL(msm_adreno_tz_reinit);
