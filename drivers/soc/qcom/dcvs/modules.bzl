@@ -110,12 +110,14 @@ def register_modules(registry):
             "drivers/soc/qcom/dcvs/dcvs_epss.c",
             "drivers/soc/qcom/dcvs/dcvs_icc.c",
             "drivers/soc/qcom/dcvs/dcvs_private.h",
+            "drivers/soc/qcom/dcvs/dcvs_qmp.c",
             "drivers/soc/qcom/dcvs/trace-dcvs.c",
             "drivers/soc/qcom/dcvs/trace-dcvs.h",
         ],
         deps = [
             # do not sort
             "drivers/soc/qcom/dcvs/dcvs_fp",
+            "drivers/soc/qcom/qcom_aoss",
             "drivers/soc/qcom/qcom_rpmh",
             "drivers/soc/qcom/cmd-db",
             "drivers/soc/qcom/crm-v2",

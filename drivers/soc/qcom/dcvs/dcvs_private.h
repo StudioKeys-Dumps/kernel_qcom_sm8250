@@ -62,4 +62,8 @@ static inline int setup_ddrllcc_fp_device(struct device *dev,
 #endif
 int setup_icc_sp_device(struct device *dev, struct dcvs_hw *hw,
 					struct dcvs_path *path);
+int setup_qmp_sp_device(struct device *dev, struct dcvs_hw *hw,
+					struct dcvs_path *path);
+int qmp_sp_suspend(struct dcvs_path *path);
+int qmp_sp_resume(struct dcvs_path *path);
 #endif /* _QCOM_DCVS_PRIVATE_H */
