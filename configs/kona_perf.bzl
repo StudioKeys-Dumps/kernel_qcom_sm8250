@@ -401,7 +401,8 @@ kona_perf_config = {
     "CONFIG_WILC1000_SPI": "n",
     "CONFIG_ZRAM": "m",
     "CONFIG_ZRAM_BACKEND_ZSTD": "n",
-    "CONFIG_ZRAM_MULTI_COMP": "n",
-    "CONFIG_ZRAM_WRITEBACK": "n",
+    "CONFIG_ZRAM_MULTI_COMP": "y",
+    "CONFIG_ZRAM_TRACK_ENTRY_ACTIME": "y",
+    "CONFIG_ZRAM_WRITEBACK": "y",
     "CONFIG_ZSMALLOC": "m",
 }
