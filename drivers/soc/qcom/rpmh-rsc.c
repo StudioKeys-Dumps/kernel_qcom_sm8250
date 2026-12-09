@@ -1155,7 +1155,7 @@ void rpmh_rsc_write_next_wakeup(struct rsc_drv *drv)
 	u64 wakeup_us, wakeup_cycles = ~0;
 	u32 lo, hi;
 
-	if (!drv->tcs[CONTROL_TCS].num_tcs || !drv->genpd_nb.notifier_call)
+	if (!drv->ch[0].tcs[CONTROL_TCS].num_tcs || !drv->genpd_nb.notifier_call)
 		return;
 
 	/* Set highest time when system (timekeeping) is suspended */
@@ -1163,7 +1163,7 @@ void rpmh_rsc_write_next_wakeup(struct rsc_drv *drv)
 		goto exit;
 
 	/* Find the earliest hrtimer wakeup from online cpus */
-	wakeup = dev_pm_genpd_get_next_hrtimer(drv->dev);
+	wakeup = dev_pm_genpd_get_next_hrtimer(drv->dev->parent);
 
 	/* Find the relative wakeup in kernel time scale */
 	now = ktime_get();
