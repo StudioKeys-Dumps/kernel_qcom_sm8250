@@ -2039,6 +2039,7 @@ static struct qcom_icc_bcm bcm_acv = {
 
 static struct qcom_icc_bcm bcm_acv_disp = {
 	.name = "ACV",
+	.type = QCOM_ICC_BCM_TYPE_MASK,
 	.voter_idx = 1,
 	.num_nodes = 1,
 	.nodes = { &ebi_disp },
