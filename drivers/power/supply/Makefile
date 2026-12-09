@@ -3,6 +3,7 @@
 ccflags-y += -I$(src)
 
 # Subdirectories
+obj-y += nuvolta/
 obj-y += qcom/
 
 obj-$(CONFIG_QTI_BATTERY_CHARGER) += qti-battery-charger.o

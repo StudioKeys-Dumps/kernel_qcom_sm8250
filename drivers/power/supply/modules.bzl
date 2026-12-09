@@ -1,6 +1,8 @@
+load(":drivers/power/supply/nuvolta/modules.bzl", register_nuvolta = "register_modules")
 load(":drivers/power/supply/qcom/modules.bzl", register_qcom = "register_modules")
 
 def register_modules(registry):
+    register_nuvolta(registry)
     register_qcom(registry)
 
     registry.register(

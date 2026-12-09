@@ -20,15 +20,15 @@
 #include <linux/slab.h>
 #include <linux/delay.h>
 #include <linux/sched.h>
-#include <asm/unaligned.h>
 #include <linux/of_gpio.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/interrupt.h>
 #include <linux/fs.h>
 #include <linux/miscdevice.h>
 #include <linux/regulator/consumer.h>
-#include <asm/uaccess.h>
+#include <linux/uaccess.h>
 #include <linux/pmic-voter.h>
 #include <linux/irq.h>
 
@@ -385,20 +385,10 @@ static int rx1665_write_buffer(struct nuvolta_1665_chg *chip, u8 *buf, u16 addr,
 	return rc;
 }
 
-void nu1665_sent_pen_mac(struct nuvolta_1665_chg *chip)
+static void nu1665_sent_pen_mac(struct nuvolta_1665_chg *chip)
 {
-	int64_t ble_mac = 0;
-	union power_supply_propval val = {
-		0,
-	};
-
-	memcpy(&ble_mac, chip->pen_mac_data, MAC_LEN);
-	val.int64val = ble_mac;
-	if (chip->wireless_psy)
-		power_supply_set_property(chip->wireless_psy,
-					  POWER_SUPPLY_PROP_PEN_MAC, &val);
-	else
-		nuvolta_err("pen ble mac not find wireless psy\n");
+	if (chip->nuvo_psy)
+		sysfs_notify(&chip->nuvo_psy->dev.kobj, NULL, "pen_mac");
 }
 
 static int fuda_trx_get_ble_mac(struct nuvolta_1665_chg *chip)
@@ -477,38 +467,6 @@ static int nuvolta_1665_start_tx_function(struct nuvolta_1665_chg *chip,
 	return 0;
 }
 
-#define REVERSE_GPIO_STATE_UNSET 0
-#define REVERSE_GPIO_STATE_START 1
-#define REVERSE_GPIO_STATE_END 2
-static int nu1665_set_reverse_gpio_state(struct nuvolta_1665_chg *chip,
-					 int enable)
-{
-	union power_supply_propval reverse_val = {
-		0,
-	};
-
-	if (!chip->wireless_psy)
-		chip->wireless_psy = power_supply_get_by_name("wireless");
-
-	if (chip->wireless_psy) {
-		nuvolta_dbg("set_reverse_gpio_state\n", reverse_val.intval);
-		if (enable) {
-			reverse_val.intval = REVERSE_GPIO_STATE_START;
-		} else {
-			reverse_val.intval = REVERSE_GPIO_STATE_END;
-		}
-
-		power_supply_set_property(chip->wireless_psy,
-					  POWER_SUPPLY_PROP_REVERSE_GPIO_STATE,
-					  &reverse_val);
-
-	} else {
-		nuvolta_err("no wireless_psy,return\n");
-		return -EINVAL;
-	}
-	return 0;
-}
-
 static int rx_set_reverse_boost_enable_gpio(struct nuvolta_1665_chg *chip,
 					    int enable)
 {
@@ -540,25 +498,9 @@ static int nuvolta_1665_set_reverse_gpio(struct nuvolta_1665_chg *chip,
 					 int enable)
 {
 	int ret = 0;
-	union power_supply_propval val = {
-		0,
-	};
-	if (!chip->wireless_psy)
-		chip->wireless_psy = power_supply_get_by_name("wireless");
-
-	if (!chip->wireless_psy) {
-		nuvolta_err("no wireless_psy,return\n");
-		return -EINVAL;
-	}
-
-	val.intval = !!enable;
 
 	if (gpio_is_valid(chip->tx_on_gpio)) {
 		if (!enable) {
-			nu1665_set_reverse_gpio_state(chip, enable);
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_SW_DISABLE_DC_EN, &val);
 			rx_set_reverse_boost_enable_gpio(chip, enable);
 			msleep(100);
 		}
@@ -583,20 +525,12 @@ static int nuvolta_1665_set_reverse_gpio(struct nuvolta_1665_chg *chip,
 		if (enable) {
 			msleep(100);
 			rx_set_reverse_boost_enable_gpio(chip, enable);
-			nu1665_set_reverse_gpio_state(chip, enable);
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_SW_DISABLE_DC_EN, &val);
 		}
 	} else
 		nuvolta_err("%s: unable to set tx_on gpio\n", __func__);
 
-	chip->wireless_psy = power_supply_get_by_name("wireless");
-	if (!chip->wireless_psy)
-		nuvolta_err("no wireless_psy,return\n");
-	else {
-		power_supply_changed(chip->wireless_psy);
-	}
+	if (chip->nuvo_psy)
+		power_supply_changed(chip->nuvo_psy);
 
 	return ret;
 }
@@ -657,26 +591,9 @@ static int nuvolta_1665_set_reverse_chg_mode(struct nuvolta_1665_chg *chip,
 					     int enable)
 {
 	int rc = 0;
-	union power_supply_propval wk_val = {
-		0,
-	};
 
-	chip->wireless_psy = power_supply_get_by_name("wireless");
-	if (!chip->wireless_psy) {
-		nuvolta_err("[idt] no wireless_psy,return\n");
-		if (!enable) {
-			chip->is_reverse_mode = 0;
-			cancel_delayed_work(&chip->reverse_chg_state_work);
-			cancel_delayed_work(&chip->reverse_dping_state_work);
-			//cancel_delayed_work(&chip->reverse_ept_type_work);
-			nuvolta_1665_set_reverse_gpio(chip, false);
-		}
+	if (chip->fw_update)
 		goto out;
-	}
-
-	if (chip->fw_update) {
-		goto out;
-	}
 
 	nuvolta_1665_set_reverse_gpio(chip, enable);
 
@@ -688,13 +605,7 @@ static int nuvolta_1665_set_reverse_chg_mode(struct nuvolta_1665_chg *chip,
 		msleep(100);
 		rc = nuvolta_1665_start_tx_function(chip, true);
 		if (rc) {
-			if (chip->wireless_psy) {
-				wk_val.intval = 1;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
-			}
+			pm_stay_awake(chip->dev);
 			alarm_start_relative(
 				&chip->reverse_dping_alarm,
 				ms_to_ktime(REVERSE_DPING_CHECK_DELAY_MS));
@@ -703,12 +614,6 @@ static int nuvolta_1665_set_reverse_chg_mode(struct nuvolta_1665_chg *chip,
 	} else {
 		chip->is_boost_mode = 0;
 		nuvolta_info("disable reverse charging\n");
-		if (chip->wireless_psy) {
-			wk_val.intval = 0;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
-		}
 		chip->reverse_chg_en = false;
 		chip->alarm_flag = false;
 		chip->is_reverse_mode = 0;
@@ -1119,7 +1024,7 @@ static int nuvolta_1665_set_vout(struct nuvolta_1665_chg *chip, int vout)
 			return ret;
 		} else if (ABS(cep) > ABS_CEP_VALUE) {
 			nuvolta_info("[%s] vout: %d, cep: %d, not set vout\n",
-				     vout, cep);
+				     __func__, vout, cep);
 			return 0;
 		}
 	}
@@ -1398,9 +1303,8 @@ static int nuvolta_1665_get_reverse_soc(struct nuvolta_1665_chg *chip)
 		chip->reverse_pen_soc = 100;
 	nuvolta_info("get tx reverse raw_soc: %d, UI_soc:%d\n", soc,
 		     chip->reverse_pen_soc);
-	if (chip->wireless_psy) {
-		power_supply_changed(chip->wireless_psy);
-	}
+	if (chip->nuvo_psy)
+		power_supply_changed(chip->nuvo_psy);
 
 	if ((soc == 100) && (pen_soc_count < SOC_100_RETRY)) {
 		nuvolta_info("[reverse] soc is 100 count: %d\n", pen_soc_count);
@@ -1558,7 +1462,7 @@ static int nuvolta_1665_send_transparent_data(struct nuvolta_1665_chg *chip,
 
 	nuvolta_info(
 		"[%s] send_data[0]:0x%x, send_data[1]:0x%x, send_data[2]:0x%x, length:%d\n",
-		send_data[0], send_data[1], send_data[2], length);
+		__func__, send_data[0], send_data[1], send_data[2], length);
 
 	status = nuvolta_1665_check_rx_ready(chip);
 	if (!status)
@@ -1798,7 +1702,7 @@ static u8 nuvolta_1665_get_rx_power_mode(struct nuvolta_1665_chg *chip)
 
 	power_mode = read_buf[3];
 	nuvolta_info("rx power mode: %d\n", power_mode);
-	nuvolta_info("boot: 0x%x, rx: 0x%x, tx: 0x%x: %d\n", read_buf[0],
+	nuvolta_info("boot: 0x%x, rx: 0x%x, tx: 0x%x\n", read_buf[0],
 		     read_buf[1], read_buf[2]);
 
 	return power_mode;
@@ -2032,9 +1936,8 @@ static void nuvolta_1665_adapter_handle(struct nuvolta_1665_chg *chip)
 		}
 	}
 
-	if (chip->wireless_psy) {
-		power_supply_changed(chip->wireless_psy);
-	}
+	if (chip->nuvo_psy)
+		power_supply_changed(chip->nuvo_psy);
 
 	schedule_delayed_work(&chip->chg_monitor_work, msecs_to_jiffies(1000));
 	return;
@@ -2167,21 +2070,14 @@ static void reverse_chg_sent_state_work(struct work_struct *work)
 {
 	struct nuvolta_1665_chg *chip = container_of(
 		work, struct nuvolta_1665_chg, reverse_sent_state_work.work);
-	union power_supply_propval val = {
-		0,
-	};
 	int rc = 0;
 
-	if (chip->wireless_psy) {
+	if (chip->nuvo_psy) {
 		if (chip->is_reverse_chg == 4) {
 			rc = tx_info_update(chip, sram_buffer);
 			nuvolta_1665_get_reverse_soc(chip);
 		}
-		val.intval = chip->is_reverse_chg;
-		power_supply_set_property(
-			chip->wireless_psy,
-			POWER_SUPPLY_PROP_REVERSE_PEN_CHG_STATE, &val);
-		power_supply_changed(chip->wireless_psy);
+		power_supply_changed(chip->nuvo_psy);
 		nuvolta_info("uevent: %d for reverse charging state\n",
 			     chip->is_reverse_chg);
 	} else
@@ -2431,10 +2327,8 @@ static void nuvolta_1665_reverse_chg_handler(struct nuvolta_1665_chg *chip,
 		chip->is_reverse_chg = REVERSE_STATE_ENDTRANS;
 		break;*/
 out:
-	if (chip->wireless_psy) {
-		if (chip->reverse_pen_soc != 0xFF)
-			power_supply_changed(chip->wireless_psy);
-	}
+	if (chip->nuvo_psy && chip->reverse_pen_soc != 0xFF)
+		power_supply_changed(chip->nuvo_psy);
 
 	return;
 }
@@ -2708,12 +2602,6 @@ static void nuvolta_1665_pg_det_work(struct work_struct *work)
 		work, struct nuvolta_1665_chg, wireless_pg_det_work.work);
 	int ret = 0, wls_switch_usb = 0;
 
-	if (!chip->wireless_psy) {
-		chip->wireless_psy = power_supply_get_by_name("wireless");
-		if (!chip->wireless_psy)
-			nuvolta_err("failed to get wireless psy\n");
-	}
-
 	if (gpio_is_valid(chip->power_good_gpio)) {
 		ret = gpio_get_value(chip->power_good_gpio);
 		if (ret) {
@@ -2764,9 +2652,8 @@ static void nuvolta_1665_pg_det_work(struct work_struct *work)
 			//TODO: disable vdd
 			//TODO: enable aicl
 		}
-		if (chip->wireless_psy) {
-			power_supply_changed(chip->wireless_psy);
-		}
+		if (chip->nuvo_psy)
+			power_supply_changed(chip->nuvo_psy);
 	}
 }
 
@@ -2818,6 +2705,7 @@ static void nuvolta_1665_get_adapter_current(struct nuvolta_1665_chg *chip,
 	case ADAPTER_QC2:
 		chip->target_vol = BPP_QC2_VOUT;
 		chip->target_curr = 750;
+		fallthrough;
 	case ADAPTER_QC3:
 	case ADAPTER_PD:
 		if (chip->epp) {
@@ -2867,7 +2755,7 @@ static void nuvolta_1665_get_adapter_current(struct nuvolta_1665_chg *chip,
 		break;
 	}
 
-	nuvolta_info("[%s]target_vout: %ld, target_icl: %ld", __func__,
+	nuvolta_info("[%s]target_vout: %d, target_icl: %d\n", __func__,
 		     chip->target_vol, chip->target_curr);
 	return;
 }
@@ -2928,14 +2816,14 @@ static void nuvolta_1665_standard_epp_work(struct nuvolta_1665_chg *chip)
 		chip->target_curr = 550;
 
 	if (chip->target_vol != chip->pre_vol) {
-		nuvolta_info("set new vout: %lu, pre vout: %lu\n",
+		nuvolta_info("set new vout: %d, pre vout: %d\n",
 			     chip->target_vol, chip->pre_vol);
 		nuvolta_1665_set_vout(chip, chip->target_vol);
 		chip->pre_vol = chip->target_vol;
 	}
 
 	if (chip->target_curr != chip->pre_curr) {
-		nuvolta_info("set new icl: %lu, pre icl: %lu\n",
+		nuvolta_info("set new icl: %d, pre icl: %d\n",
 			     chip->target_curr, chip->pre_curr);
 		nuvolta_1665_set_pmic_icl(chip, chip->target_curr);
 		chip->pre_curr = chip->target_curr;
@@ -2956,14 +2844,14 @@ static void nuvolta_1665_bpp_plus_work(struct nuvolta_1665_chg *chip)
 		chip->target_curr = 250;
 
 	if (chip->target_vol != chip->pre_vol) {
-		nuvolta_info("set new vout: %lu, pre vout: %lu\n",
+		nuvolta_info("set new vout: %d, pre vout: %d\n",
 			     chip->target_vol, chip->pre_vol);
 		nuvolta_1665_set_vout(chip, chip->target_vol);
 		chip->pre_vol = chip->target_vol;
 	}
 
 	if (chip->target_curr != chip->pre_curr) {
-		nuvolta_info("set new icl: %lu, pre icl: %lu\n",
+		nuvolta_info("set new icl: %d, pre icl: %d\n",
 			     chip->target_curr, chip->pre_curr);
 		nuvolta_1665_set_pmic_icl(chip, chip->target_curr);
 		chip->pre_curr = chip->target_curr;
@@ -2986,14 +2874,14 @@ static void nuvolta_1665_epp_compatible_work(struct nuvolta_1665_chg *chip)
 	}
 
 	if (chip->target_vol != chip->pre_vol) {
-		nuvolta_info("set new vout: %lu, pre vout: %lu\n",
+		nuvolta_info("set new vout: %d, pre vout: %d\n",
 			     chip->target_vol, chip->pre_vol);
 		nuvolta_1665_set_vout(chip, chip->target_vol);
 		chip->pre_vol = chip->target_vol;
 	}
 
 	if (chip->target_curr != chip->pre_curr) {
-		nuvolta_info("set new icl: %lu, pre icl: %lu\n",
+		nuvolta_info("set new icl: %d, pre icl: %d\n",
 			     chip->target_curr, chip->pre_curr);
 		nuvolta_1665_set_pmic_icl(chip, chip->target_curr);
 		chip->pre_curr = chip->target_curr;
@@ -3016,14 +2904,14 @@ static void nuvolta_1665_epp_plus_work(struct nuvolta_1665_chg *chip)
 	}
 
 	if (chip->target_vol != chip->pre_vol) {
-		nuvolta_info("set new vout: %lu, pre vout: %lu\n",
+		nuvolta_info("set new vout: %d, pre vout: %d\n",
 			     chip->target_vol, chip->pre_vol);
 		nuvolta_1665_set_vout(chip, chip->target_vol);
 		chip->pre_vol = chip->target_vol;
 	}
 
 	if (chip->target_curr != chip->pre_curr) {
-		nuvolta_info("set new icl: %lu, pre icl: %lu\n",
+		nuvolta_info("set new icl: %d, pre icl: %d\n",
 			     chip->target_curr, chip->pre_curr);
 		nuvolta_1665_set_pmic_icl(chip, chip->target_curr);
 		chip->pre_curr = chip->target_curr;
@@ -4311,7 +4199,7 @@ static int nuvolta_1665_download_fw(struct nuvolta_1665_chg *chip,
 
 	fw_data = fw_data_1665;
 	fw_data_length = sizeof(fw_data_1665);
-	nuvolta_info("[%s] fw data length: %ld\n", __func__, fw_data_length);
+	nuvolta_info("[%s] fw data length: %d\n", __func__, fw_data_length);
 
 	/*	check_result = nuvolta_1665_get_fw_version(chip);
 	if ((check_result == (RX_CHECK_SUCCESS | TX_CHECK_SUCCESS | BOOT_CHECK_SUCCESS)) && (!force)) {
@@ -4745,25 +4633,255 @@ static int nuvolta_1665_set_enable_mode(struct nuvolta_1665_chg *chip,
 
 	return ret;
 }
+static int nu1665_get_reverse_pen_soc_val(struct nuvolta_1665_chg *chip)
+{
+	if (chip->is_reverse_mode || chip->is_boost_mode) {
+		if (chip->reverse_pen_soc != 255) {
+			last_valid_pen_soc = chip->reverse_pen_soc;
+			return chip->reverse_pen_soc;
+		}
+		nuvolta_err("print last valid pen soc: %d\n",
+			    last_valid_pen_soc);
+		return last_valid_pen_soc;
+	}
+
+	if (last_valid_pen_soc)
+		nuvolta_dbg("report last valid pen soc: %d\n",
+			    last_valid_pen_soc);
+	return last_valid_pen_soc;
+}
+
+static void nu1665_trigger_reverse_chg(struct nuvolta_1665_chg *chip,
+				       int enable)
+{
+	if (chip->fw_update) {
+		nuvolta_info("fw update going, break\n");
+		return;
+	}
+
+	if (chip->hall3_online || chip->hall4_online) {
+		if (chip->is_reverse_mode || chip->is_boost_mode) {
+			nuvolta_info("reverse charge running, return\n");
+			return;
+		}
+	} else {
+		nuvolta_info("pen detach, don't open reverse charge\n");
+		return;
+	}
+
+	chip->is_reverse_chg = 0;
+	schedule_delayed_work(&chip->reverse_sent_state_work, 0);
+	if (!chip->power_good_flag) {
+		nuvolta_1665_set_reverse_chg_mode(chip, enable);
+	} else {
+		chip->is_reverse_chg = 3;
+		schedule_delayed_work(&chip->reverse_sent_state_work, 0);
+	}
+}
+
+static ssize_t reverse_chg_hall3_show(struct device *dev,
+				      struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = gpio_is_valid(chip->hall3_gpio) ?
+			  gpio_get_value(chip->hall3_gpio) :
+			  -1;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+}
+static DEVICE_ATTR_RO(reverse_chg_hall3);
+
+static ssize_t reverse_chg_hall4_show(struct device *dev,
+				      struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = gpio_is_valid(chip->hall4_gpio) ?
+			  gpio_get_value(chip->hall4_gpio) :
+			  -1;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+}
+static DEVICE_ATTR_RO(reverse_chg_hall4);
+
+static ssize_t reverse_pen_soc_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n",
+			 nu1665_get_reverse_pen_soc_val(chip));
+}
+static DEVICE_ATTR_RO(reverse_pen_soc);
+
+static ssize_t reverse_vout_show(struct device *dev,
+				 struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = (chip->is_reverse_mode || chip->is_boost_mode) ?
+			  chip->reverse_vout :
+			  0;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+}
+static DEVICE_ATTR_RO(reverse_vout);
+
+static ssize_t reverse_iout_show(struct device *dev,
+				 struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = (chip->is_reverse_mode || chip->is_boost_mode) ?
+			  chip->reverse_iout :
+			  0;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+}
+static DEVICE_ATTR_RO(reverse_iout);
+
+static ssize_t reverse_chg_mode_show(struct device *dev,
+				     struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n",
+			 gpio_get_value(chip->tx_on_gpio));
+}
+
+static ssize_t reverse_chg_mode_store(struct device *dev,
+				      struct device_attribute *attr,
+				      const char *buf, size_t count)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = 0;
+
+	if (kstrtoint(buf, 0, &val) < 0)
+		return -EINVAL;
+
+	nu1665_trigger_reverse_chg(chip, val);
+	return count;
+}
+static DEVICE_ATTR_RW(reverse_chg_mode);
+
+static ssize_t reverse_pen_chg_state_show(struct device *dev,
+					  struct device_attribute *attr,
+					  char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", chip->is_reverse_chg);
+}
+static DEVICE_ATTR_RO(reverse_pen_chg_state);
+
+static ssize_t wireless_fw_version_show(struct device *dev,
+					struct device_attribute *attr,
+					char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", chip->fw_version);
+}
+static DEVICE_ATTR_RO(wireless_fw_version);
+
+static ssize_t signal_strength_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", chip->ss);
+}
+
+static ssize_t signal_strength_store(struct device *dev,
+				     struct device_attribute *attr,
+				     const char *buf, size_t count)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = 0;
+
+	if (kstrtoint(buf, 0, &val) < 0)
+		return -EINVAL;
+
+	chip->ss = val;
+	return count;
+}
+static DEVICE_ATTR_RW(signal_strength);
+
+static ssize_t otg_state_show(struct device *dev, struct device_attribute *attr,
+			      char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int temp = 0, rc = 0;
+
+	if (chip->power_good_flag) {
+		rc = nuvolta_1665_get_temp(chip, &temp);
+		if (rc <= 0)
+			temp = 0;
+	}
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", temp);
+}
+
+static ssize_t otg_state_store(struct device *dev,
+			       struct device_attribute *attr, const char *buf,
+			       size_t count)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+	int val = 0;
+
+	if (kstrtoint(buf, 0, &val) < 0)
+		return -EINVAL;
+
+	nuvolta_1665_set_reverse_chg_mode(chip, val);
+	return count;
+}
+static DEVICE_ATTR_RW(otg_state);
+
+static ssize_t pen_mac_show(struct device *dev, struct device_attribute *attr,
+			    char *buf)
+{
+	struct nuvolta_1665_chg *chip =
+		power_supply_get_drvdata(to_power_supply(dev));
+
+	return scnprintf(buf, PAGE_SIZE, "%02x:%02x:%02x:%02x:%02x:%02x\n",
+			 chip->pen_mac_data[0], chip->pen_mac_data[1],
+			 chip->pen_mac_data[2], chip->pen_mac_data[3],
+			 chip->pen_mac_data[4], chip->pen_mac_data[5]);
+}
+static DEVICE_ATTR_RO(pen_mac);
+
+static struct attribute *nu1665_psy_attrs[] = {
+	&dev_attr_reverse_chg_hall3.attr,
+	&dev_attr_reverse_chg_hall4.attr,
+	&dev_attr_reverse_pen_soc.attr,
+	&dev_attr_reverse_vout.attr,
+	&dev_attr_reverse_iout.attr,
+	&dev_attr_reverse_chg_mode.attr,
+	&dev_attr_reverse_pen_chg_state.attr,
+	&dev_attr_wireless_fw_version.attr,
+	&dev_attr_signal_strength.attr,
+	&dev_attr_otg_state.attr,
+	&dev_attr_pen_mac.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(nu1665_psy);
+
 static enum power_supply_property nu1665_props[] = {
-	POWER_SUPPLY_PROP_PIN_ENABLED,
 	POWER_SUPPLY_PROP_PRESENT,
-	POWER_SUPPLY_PROP_WIRELESS_VERSION,
-	POWER_SUPPLY_PROP_WIRELESS_FW_VERSION,
-	POWER_SUPPLY_PROP_SIGNAL_STRENGTH,
-	POWER_SUPPLY_PROP_INPUT_VOLTAGE_REGULATION,
-	POWER_SUPPLY_PROP_INPUT_VOLTAGE_VRECT,
-	POWER_SUPPLY_PROP_RX_IOUT,
-	POWER_SUPPLY_PROP_WIRELESS_TX_ID,
-	POWER_SUPPLY_PROP_TX_ADAPTER,
-	POWER_SUPPLY_PROP_REVERSE_CHG_MODE,
-	POWER_SUPPLY_PROP_DIV_2_MODE,
-	POWER_SUPPLY_PROP_OTG_STATE,
-	POWER_SUPPLY_PROP_REVERSE_CHG_HALL3,
-	POWER_SUPPLY_PROP_REVERSE_CHG_HALL4,
-	POWER_SUPPLY_PROP_REVERSE_PEN_SOC,
-	POWER_SUPPLY_PROP_REVERSE_VOUT,
-	POWER_SUPPLY_PROP_REVERSE_IOUT,
+	POWER_SUPPLY_PROP_CAPACITY,
+	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+	POWER_SUPPLY_PROP_CURRENT_NOW,
+	POWER_SUPPLY_PROP_TEMP,
 };
 
 static int nu1665_get_prop(struct power_supply *psy,
@@ -4773,176 +4891,39 @@ static int nu1665_get_prop(struct power_supply *psy,
 	struct nuvolta_1665_chg *chip = power_supply_get_drvdata(psy);
 	int temp = 0;
 	int rc = 0;
+
 	switch (psp) {
-	case POWER_SUPPLY_PROP_WIRELESS_FW_VERSION:
-		val->intval = chip->fw_version;
+	case POWER_SUPPLY_PROP_PRESENT:
+		val->intval = chip->power_good_flag;
 		break;
-	case POWER_SUPPLY_PROP_SIGNAL_STRENGTH:
-		val->intval = chip->ss;
+	case POWER_SUPPLY_PROP_CAPACITY:
+		rc = nu1665_get_reverse_pen_soc_val(chip);
+		if (rc < 0)
+			return -ENODATA;
+		val->intval = rc;
 		break;
-		/*	case POWER_SUPPLY_PROP_INPUT_VOLTAGE_REGULATION:
-		if (!chip->power_good_flag) {
-			val->intval = 0;
-			break;
-		}
-		rc = nuvolta_1665_get_vout(chip, &val->intval);
+	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
+		val->intval = (chip->is_reverse_mode || chip->is_boost_mode) ?
+				      chip->reverse_vout * 1000 :
+				      0;
 		break;
-	case POWER_SUPPLY_PROP_INPUT_VOLTAGE_VRECT:
-		if (!chip->power_good_flag) {
-			val->intval = 0;
-			break;
-		}
-		rc = nuvolta_1665_get_vrect(chip, &val->intval);
+	case POWER_SUPPLY_PROP_CURRENT_NOW:
+		val->intval = (chip->is_reverse_mode || chip->is_boost_mode) ?
+				      chip->reverse_iout * 1000 :
+				      0;
 		break;
-	case POWER_SUPPLY_PROP_RX_IOUT:
-		if (!chip->power_good_flag) {
-			val->intval = 0;
-			break;
-		}
-		rc = nuvolta_1665_get_iout(chip, &val->intval);
-		break;*/
-	case POWER_SUPPLY_PROP_WIRELESS_TX_ID:
-		val->intval = 0;
-		break;
-	case POWER_SUPPLY_PROP_TX_ADAPTER:
-		val->intval = 0;
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_CHG_MODE:
-		val->intval = gpio_get_value(chip->tx_on_gpio);
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_CHG_HALL3:
-		if (gpio_is_valid(chip->hall3_gpio)) {
-			val->intval = gpio_get_value(chip->hall3_gpio);
-			//nuvolta_info("hall3 gpio:%d\n", val->intval);
-		} else {
-			val->intval = -1;
-			//nuvolta_err("hall3 gpio is not provided\n");
-		}
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_CHG_HALL4:
-		if (gpio_is_valid(chip->hall4_gpio)) {
-			val->intval = gpio_get_value(chip->hall4_gpio);
-			//nuvolta_info("hall4 gpio:%d\n", val->intval);
-		} else {
-			val->intval = -1;
-			//nuvolta_info("hall4 gpio is not provided\n");
-		}
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_PEN_SOC:
-		if (chip->is_reverse_mode || chip->is_boost_mode) {
-			if (chip->reverse_pen_soc != 255) {
-				last_valid_pen_soc = chip->reverse_pen_soc;
-				val->intval = chip->reverse_pen_soc;
-			} else {
-				val->intval = last_valid_pen_soc;
-				nuvolta_err("print last valid pen soc: %d\n",
-					    val->intval);
-			}
-		} else {
-			val->intval = last_valid_pen_soc;
-			if (val->intval)
-				nuvolta_err("report last valid pen soc: %d\n",
-					    val->intval);
-		}
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_VOUT:
-		if (chip->is_reverse_mode || chip->is_boost_mode)
-			val->intval = chip->reverse_vout;
-		else
-			val->intval = 0;
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_IOUT:
-		if (chip->is_reverse_mode || chip->is_boost_mode)
-			val->intval = chip->reverse_iout;
-		else
-			val->intval = 0;
-		break;
-	case POWER_SUPPLY_PROP_OTG_STATE:
+	case POWER_SUPPLY_PROP_TEMP:
 		if (!chip->power_good_flag) {
 			val->intval = 0;
 			break;
 		}
 		rc = nuvolta_1665_get_temp(chip, &temp);
-		if (rc > 0)
-			val->intval = temp;
-		else
-			val->intval = 0;
+		val->intval = (rc > 0) ? temp : 0;
+		break;
 	default:
 		return -EINVAL;
 	}
 	return 0;
-}
-
-static int nu1665_set_prop(struct power_supply *psy,
-			   enum power_supply_property psp,
-			   const union power_supply_propval *val)
-{
-	struct nuvolta_1665_chg *chip = power_supply_get_drvdata(psy);
-
-	switch (psp) {
-	case POWER_SUPPLY_PROP_SIGNAL_STRENGTH:
-		chip->ss = val->intval;
-		break;
-	case POWER_SUPPLY_PROP_REVERSE_CHG_MODE:
-		if (chip->fw_update) {
-			nuvolta_info("fw update going, break\n");
-			break;
-		}
-
-		if (chip->hall3_online || chip->hall4_online) {
-			if (chip->is_reverse_mode || chip->is_boost_mode) {
-				nuvolta_info(
-					"reverse charge running, return\n");
-				break;
-			}
-		} else {
-			nuvolta_info("pen detach, don't open reverse charge\n");
-			break;
-		}
-
-		chip->is_reverse_chg = 0;
-		schedule_delayed_work(&chip->reverse_sent_state_work, 0);
-		if (!chip->power_good_flag) {
-			nuvolta_1665_set_reverse_chg_mode(chip, val->intval);
-		} else {
-			chip->is_reverse_chg = 3;
-			schedule_delayed_work(&chip->reverse_sent_state_work,
-					      0);
-		}
-		break;
-	case POWER_SUPPLY_PROP_OTG_STATE:
-		//rx_set_otg_state(di, val->intval);
-		nuvolta_1665_set_reverse_chg_mode(chip, val->intval);
-		break;
-	/*case POWER_SUPPLY_PROP_DIV_2_MODE:
-		break;*/
-	default:
-		return -EINVAL;
-	}
-
-	return 0;
-}
-
-static int nu1665_prop_is_writeable(struct power_supply *psy,
-				    enum power_supply_property psp)
-{
-	int rc;
-
-	switch (psp) {
-	case POWER_SUPPLY_PROP_PIN_ENABLED:
-	case POWER_SUPPLY_PROP_PRESENT:
-	case POWER_SUPPLY_PROP_SIGNAL_STRENGTH:
-	case POWER_SUPPLY_PROP_INPUT_VOLTAGE_REGULATION:
-	case POWER_SUPPLY_PROP_REVERSE_CHG_MODE:
-	case POWER_SUPPLY_PROP_OTG_STATE:
-	case POWER_SUPPLY_PROP_DIV_2_MODE:
-		return 1;
-	default:
-		rc = 0;
-		break;
-	}
-
-	return rc;
 }
 
 static const struct power_supply_desc nuvo_psy_desc = {
@@ -4951,8 +4932,6 @@ static const struct power_supply_desc nuvo_psy_desc = {
 	.properties = nu1665_props,
 	.num_properties = ARRAY_SIZE(nu1665_props),
 	.get_property = nu1665_get_prop,
-	.set_property = nu1665_set_prop,
-	.property_is_writeable = nu1665_prop_is_writeable,
 };
 
 /*
@@ -5026,23 +5005,25 @@ static void nuvolta_1665_init_detect_work(struct work_struct *work)
 	return;
 }
 
-extern char *saved_command_line;
-
-static int get_cmdline(struct nuvolta_1665_chg *chip)
+static int nuvolta_1665_get_boot_mode(struct nuvolta_1665_chg *chip)
 {
-	if (strnstr(saved_command_line,
-		    "androidboot.mode=", strlen(saved_command_line))) {
+	struct device_node *chosen;
+	const char *bootargs = NULL;
+
+	chosen = of_find_node_by_path("/chosen");
+	if (chosen && !of_property_read_string(chosen, "bootargs", &bootargs) &&
+	    bootargs && strstr(bootargs, "androidboot.mode=")) {
 		chip->power_off_mode = 1;
 		nuvolta_info("enter power off charging app\n");
 	} else {
 		chip->power_off_mode = 0;
-		nuvolta_info(" enter normal boot mode\n");
+		nuvolta_info("enter normal boot mode\n");
 	}
+	of_node_put(chosen);
 	return 1;
 }
 
-static int nuvolta_1665_probe(struct i2c_client *client,
-			      const struct i2c_device_id *id)
+static int nuvolta_1665_probe(struct i2c_client *client)
 {
 	int ret = 0;
 	int hall3_val = 1, hall4_val = 1;
@@ -5111,6 +5092,9 @@ static int nuvolta_1665_probe(struct i2c_client *client,
 			  nu1665_probe_fw_download_work);
 	INIT_DELAYED_WORK(&chip->pen_check_work, pen_check_worker);
 
+	if (!alarmtimer_get_rtcdev())
+		return -EPROBE_DEFER;
+
 	ret = nuvolta_1665_parse_dt(chip);
 	if (ret < 0) {
 		nuvolta_err("device tree init is failed = %s\n", __func__);
@@ -5129,21 +5113,10 @@ static int nuvolta_1665_probe(struct i2c_client *client,
 		goto error_sysfs;
 	}
 
-	if (alarmtimer_get_rtcdev()) {
-		alarm_init(&chip->reverse_dping_alarm, ALARM_BOOTTIME,
-			   reverse_dping_alarm_cb);
-	} else {
-		nuvolta_err("Failed to initialize reverse dping alarm\n");
-		return -ENODEV;
-	}
-
-	if (alarmtimer_get_rtcdev()) {
-		alarm_init(&chip->reverse_chg_alarm, ALARM_BOOTTIME,
-			   reverse_chg_alarm_cb);
-	} else {
-		nuvolta_err("Failed to initialize reverse chg alarm\n");
-		return -ENODEV;
-	}
+	alarm_init(&chip->reverse_dping_alarm, ALARM_BOOTTIME,
+		   reverse_dping_alarm_cb);
+	alarm_init(&chip->reverse_chg_alarm, ALARM_BOOTTIME,
+		   reverse_chg_alarm_cb);
 
 	INIT_DELAYED_WORK(&chip->reverse_sent_state_work,
 			  reverse_chg_sent_state_work);
@@ -5169,8 +5142,16 @@ static int nuvolta_1665_probe(struct i2c_client *client,
 		goto error_sysfs;
 	}
 	nuvo_cfg.drv_data = chip;
+	nuvo_cfg.of_node = chip->dev->of_node;
+	nuvo_cfg.attr_grp = nu1665_psy_groups;
 	chip->nuvo_psy =
-		power_supply_register(chip->dev, &nuvo_psy_desc, &nuvo_cfg);
+		devm_power_supply_register(chip->dev, &nuvo_psy_desc, &nuvo_cfg);
+	if (IS_ERR(chip->nuvo_psy)) {
+		ret = PTR_ERR(chip->nuvo_psy);
+		chip->nuvo_psy = NULL;
+		nuvolta_err("failed to register nuvo_psy %d\n", ret);
+		goto error_sysfs;
+	}
 	/* pmic boost  */
 	/*	chip->pmic_boost = devm_regulator_get(chip->dev, "pmic_vbus");
 	if (IS_ERR(chip->pmic_boost)) {
@@ -5212,7 +5193,7 @@ static int nuvolta_1665_probe(struct i2c_client *client,
 	} else
 		nuvolta_err("%s: hall4 gpio not provided\n", __func__);
 
-	get_cmdline(chip);
+	nuvolta_1665_get_boot_mode(chip);
 #ifndef CONFIG_FACTORY_BUILD
 	if (!chip->power_off_mode)
 		schedule_delayed_work(&chip->probe_fw_download_work, 10 * HZ);
@@ -5231,16 +5212,18 @@ error_sysfs:
 	return 0;
 }
 
-static int nuvolta_1665_remove(struct i2c_client *client)
+static void nuvolta_1665_remove(struct i2c_client *client)
 {
 	struct nuvolta_1665_chg *chip = i2c_get_clientdata(client);
 
+	cancel_delayed_work_sync(&chip->pen_check_work);
+	cancel_delayed_work_sync(&chip->hall3_irq_work);
+	cancel_delayed_work_sync(&chip->hall4_irq_work);
+	sysfs_remove_group(&chip->dev->kobj, &rx1665_sysfs_group_attrs);
 	if (chip->irq_gpio > 0)
 		gpio_free(chip->irq_gpio);
 	if (chip->power_good_gpio > 0)
 		gpio_free(chip->power_good_gpio);
-
-	return 0;
 }
 
 static int nuvolta_1665_suspend(struct device *dev)

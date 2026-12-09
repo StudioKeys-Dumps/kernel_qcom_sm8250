@@ -56,6 +56,7 @@ kona_perf_config = {
     "CONFIG_EDAC_QCOM": "m",
     "CONFIG_EXTCON_USB_GPIO": "m",
     "CONFIG_FTRACE_STARTUP_TEST": "n",
+    "CONFIG_FUDA_1665": "m",
     "CONFIG_GH_ARM64_DRV": "m",
     "CONFIG_GH_CTRL": "n",
     "CONFIG_GH_DBL": "m",
