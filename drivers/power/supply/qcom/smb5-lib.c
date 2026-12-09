@@ -2009,6 +2009,15 @@ int smblib_get_prop_input_suspend(struct smb_charger *chg,
 	return 0;
 }
 
+int smblib_get_prop_battery_charging_enabled(struct smb_charger *chg,
+				union power_supply_propval *val)
+{
+	val->intval = !is_client_vote_enabled(chg->chg_disable_votable,
+					      USER_VOTER);
+
+	return 0;
+}
+
 int smblib_get_prop_batt_present(struct smb_charger *chg,
 				union power_supply_propval *val)
 {
@@ -2468,6 +2477,23 @@ int smblib_set_prop_input_suspend(struct smb_charger *chg,
 	power_supply_changed(chg->batt_psy);
 
 	return rc;
+}
+
+int smblib_set_prop_battery_charging_enabled(struct smb_charger *chg,
+				const union power_supply_propval *val)
+{
+	int rc;
+
+	rc = vote(chg->chg_disable_votable, USER_VOTER, !val->intval, 0);
+	if (rc < 0) {
+		smblib_err(chg, "Couldn't vote to %s charging rc=%d\n",
+			val->intval ? "enable" : "disable", rc);
+		return rc;
+	}
+
+	power_supply_changed(chg->batt_psy);
+
+	return 0;
 }
 
 int smblib_set_prop_batt_capacity(struct smb_charger *chg,
