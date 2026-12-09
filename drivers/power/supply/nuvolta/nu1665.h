@@ -8,6 +8,7 @@
 #ifndef __NU1665_HEADER__
 #define __NU1665_HEADER__
 
+#include <linux/notifier.h>
 #include <linux/power_supply.h>
 #include <linux/types.h>
 #include <linux/device.h>
@@ -313,8 +314,13 @@ struct wls_fw_parameters {
 	u8 fw_rx_id;
 	u8 fw_tx_id;
 	u8 fw_boot_id;
+	u8 fw_id;
 	u8 hw_id_h;
 	u8 hw_id_l;
 };
+
+int pen_charge_state_notifier_register_client(struct notifier_block *nb);
+int pen_charge_state_notifier_unregister_client(struct notifier_block *nb);
+void pen_charge_state_notifier_call_chain(unsigned long val);
 
 #endif
