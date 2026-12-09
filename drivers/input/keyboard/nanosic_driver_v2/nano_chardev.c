@@ -25,7 +25,6 @@
 #include <linux/kernel.h>
 #include <linux/device.h>
 #include <linux/cdev.h>
-#include <asm/uaccess.h>
 #include <linux/kthread.h>
 #include <linux/fs.h>
 #include <linux/slab.h>
@@ -491,7 +490,7 @@ static long Nanosic_chardev_fops_ioctl(struct file *file, unsigned int cmd,
  * @returns NULL; Usually we'd return a modified name, but we like the name
  * that we gave it during class creation.
  ** */
-static char *Nanosic_chardev_devnode(struct device *dev, umode_t *mode)
+static char *Nanosic_chardev_devnode(const struct device *dev, umode_t *mode)
 {
 	dbgprint(ALERT_LEVEL, "change devnode\n");
 
@@ -510,7 +509,7 @@ static char *Nanosic_chardev_devnode(struct device *dev, umode_t *mode)
  ** */
 static const struct file_operations nanosic_cdev_fops = {
 	.owner = THIS_MODULE,
-	.llseek = no_llseek, /* We're a pipe, dude. */
+	.llseek = noop_llseek, /* We're a pipe, dude. */
 	.open = Nanosic_chardev_fops_open,
 	.release = Nanosic_chardev_fops_release,
 	.write = Nanosic_chardev_fops_write,
@@ -587,7 +586,7 @@ int Nanosic_chardev_register(void)
 
 	/* Step 1.2: Create the class */
 	if (NULL !=
-	    (nanosic_cdev_class = class_create(THIS_MODULE, DRV_TOKEN))) {
+	    (nanosic_cdev_class = class_create(DRV_TOKEN))) {
 		nanosic_cdev_class->devnode = Nanosic_chardev_devnode;
 	}
 

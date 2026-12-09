@@ -29,16 +29,63 @@
 #include <linux/platform_device.h>
 #include <linux/of_gpio.h>
 //#include <linux/regulator/consumer.h>
-#include <drm/drm_notifier_mi.h>
+#include <drm/drm_panel.h>
+#include <linux/soc/qcom/panel_event_notifier.h>
 #include <linux/notifier.h>
 #include <linux/interrupt.h>
 #include "nano_macro.h"
 
+struct xiaomi_keyboard_data {
+	void *notifier_cookie;
+	bool dev_pm_suspend;
+	int irq;
+	struct workqueue_struct *event_wq;
+	struct work_struct resume_work;
+	struct work_struct suspend_work;
+};
+
+static struct xiaomi_keyboard_data *mdata;
+static struct drm_panel *active_panel;
+
+static int xiaomi_keyboard_init(struct nano_i2c_client *i2c_client);
+static void keyboard_resume_work(struct work_struct *work);
+static void keyboard_suspend_work(struct work_struct *work);
+static int xiaomi_keyboard_pm_suspend(struct device *dev);
+static int xiaomi_keyboard_pm_resume(struct device *dev);
+static int xiaomi_keyboard_remove(void);
+static const struct dev_pm_ops xiaomi_keyboard_pm_ops;
+static void keyboard_panel_notifier_callback(
+	enum panel_event_notifier_tag tag,
+	struct panel_event_notification *notification, void *client_data);
+
 static bool initial = false;
 struct nano_i2c_client *gI2c_client = NULL;
 
-static int nanosic_803_probe(struct i2c_client *client,
-			     const struct i2c_device_id *id)
+static int nanosic_check_dt_panel(struct device_node *np)
+{
+	int i, count;
+	struct device_node *node;
+	struct drm_panel *panel = NULL;
+
+	active_panel = NULL;
+	count = of_count_phandle_with_args(np, "panel", NULL);
+	if (count <= 0)
+		return 0;
+
+	for (i = 0; i < count; i++) {
+		node = of_parse_phandle(np, "panel", i);
+		panel = of_drm_find_panel(node);
+		of_node_put(node);
+		if (!IS_ERR(panel)) {
+			active_panel = panel;
+			return 0;
+		}
+	}
+
+	return PTR_ERR(panel);
+}
+
+static int nanosic_803_probe(struct i2c_client *client)
 {
 	int ret = 0;
 	struct device_node *of_node;
@@ -67,9 +114,16 @@ static int nanosic_803_probe(struct i2c_client *client,
 		return -1;
 	}
 
-	irq_pin = of_get_named_gpio_flags(of_node, "irq_pin", 0, &irq_flags);
-	dbgprint(ALERT_LEVEL, "irq_pin=%d,irq_flags=%d ret=%d\n", irq_pin,
-		 irq_flags, ret);
+	ret = nanosic_check_dt_panel(of_node);
+	if (ret) {
+		dbgprint(ALERT_LEVEL, "panel not ready, defer probe: %d\n", ret);
+		return ret;
+	}
+
+	irq_pin = of_get_named_gpio(of_node, "irq_pin", 0);
+	if (of_property_read_u32_index(of_node, "irq_pin", 2, &irq_flags))
+		irq_flags = IRQF_ONESHOT | IRQF_TRIGGER_RISING | IRQF_NO_SUSPEND;
+	dbgprint(ALERT_LEVEL, "irq_pin=%d,irq_flags=0x%x\n", irq_pin, irq_flags);
 	reset_pin = of_get_named_gpio(of_node, "reset_pin", 0);
 	dbgprint(ALERT_LEVEL, "reset_pin=%d\n", reset_pin);
 	status_pin = of_get_named_gpio(of_node, "status_pin", 0);
@@ -150,13 +204,15 @@ _err1:
 	return -1;
 }
 
-static int nanosic_803_remove(struct i2c_client *client)
+static void nanosic_803_remove(struct i2c_client *client)
 {
 	struct nano_i2c_client *I2client = NULL;
 
 	dbgprint(ALERT_LEVEL, "remove\n");
 	if (initial == false)
-		return 0;
+		return;
+
+	xiaomi_keyboard_remove();
 
 	I2client = i2c_get_clientdata(client);
 
@@ -183,8 +239,6 @@ static int nanosic_803_remove(struct i2c_client *client)
 	initial = false;
 
 	dbgprint(ALERT_LEVEL, "remove nanosic driver\n");
-
-	return 0;
 }
 
 static const struct of_device_id nanosic_803_of_match[] = {
@@ -247,22 +301,33 @@ static int xiaomi_keyboard_init(struct nano_i2c_client *i2c_client)
 	INIT_WORK(&mdata->resume_work, keyboard_resume_work);
 	INIT_WORK(&mdata->suspend_work, keyboard_suspend_work);
 
-	mdata->drm_notif.notifier_call = keyboard_drm_notifier_callback;
-	ret = mi_drm_register_client(&mdata->drm_notif);
-	if (ret) {
-		dbgprint(
-			ALERT_LEVEL,
-			"xiaomi_keyboard_init:register drm_notifier failed. ret=%d\n",
-			ret);
-		goto err_register_drm_notif_failed;
+	if (active_panel) {
+		mdata->notifier_cookie = panel_event_notifier_register(
+			PANEL_EVENT_NOTIFICATION_PRIMARY,
+			PANEL_EVENT_NOTIFIER_CLIENT_KEYBOARD, active_panel,
+			keyboard_panel_notifier_callback, mdata);
+		if (IS_ERR_OR_NULL(mdata->notifier_cookie)) {
+			ret = mdata->notifier_cookie ?
+				      PTR_ERR(mdata->notifier_cookie) :
+				      -EINVAL;
+			mdata->notifier_cookie = NULL;
+			dbgprint(
+				ALERT_LEVEL,
+				"xiaomi_keyboard_init:register panel notifier failed. ret=%d\n",
+				ret);
+			goto err_register_drm_notif_failed;
+		}
 	}
+	g_panel_status = true;
 	dbgprint(ALERT_LEVEL, "xiaomi_keyboard_init: success. \n");
-	return ret;
+	return 0;
 
 err_register_drm_notif_failed:
 	if (mdata->event_wq) {
 		destroy_workqueue(mdata->event_wq);
 	}
+	kfree(mdata);
+	mdata = NULL;
 	return ret;
 }
 
@@ -388,66 +453,65 @@ static const struct dev_pm_ops xiaomi_keyboard_pm_ops = {
 static int xiaomi_keyboard_remove(void)
 {
 	dbgprint(ALERT_LEVEL, "xiaomi_keyboard_remove: enter\n");
-	mi_drm_unregister_client(&mdata->drm_notif);
-	destroy_workqueue(mdata->event_wq);
-	if (mdata) {
-		kfree(mdata);
-		mdata = NULL;
-	}
+	if (!mdata)
+		return 0;
+	if (mdata->notifier_cookie)
+		panel_event_notifier_unregister(mdata->notifier_cookie);
+	if (mdata->event_wq)
+		destroy_workqueue(mdata->event_wq);
+	kfree(mdata);
+	mdata = NULL;
 	return 0;
 }
 
-static int keyboard_drm_notifier_callback(struct notifier_block *self,
-					  unsigned long event, void *data)
+static void keyboard_panel_notifier_callback(
+	enum panel_event_notifier_tag tag,
+	struct panel_event_notification *notification, void *client_data)
 {
 	int ret = 0;
-	struct mi_drm_notifier *evdata = data;
-	int *blank;
-	struct xiaomi_keyboard_data *mdata =
-		container_of(self, struct xiaomi_keyboard_data, drm_notif);
+	struct xiaomi_keyboard_data *kb_data = client_data;
 
-	if (!evdata || (evdata->id != 0))
-		return 0;
+	if (!notification || !kb_data || !kb_data->event_wq)
+		return;
 
-	if (evdata->data && mdata) {
-		blank = evdata->data;
-		flush_workqueue(mdata->event_wq);
-		if (event == MI_DRM_EARLY_EVENT_BLANK) {
-			if (*blank == MI_DRM_BLANK_UNBLANK) {
-				dbgprint(
-					ALERT_LEVEL,
-					"keyboard_drm_notifier_callback keyboard early resume");
-				flush_workqueue(mdata->event_wq);
-				queue_work(mdata->event_wq,
-					   &mdata->resume_work);
-			} else if (*blank == MI_DRM_BLANK_POWERDOWN) {
-				ret = Nanosic_state_write(SCREEN_OFF);
-				dbgprint(
-					ALERT_LEVEL,
-					"keyboard_drm_notifier_callback keyboard early suspend: write screen off:%d\n",
-					ret);
-			}
-		} else if (event == MI_DRM_EVENT_BLANK) {
-			if (*blank == MI_DRM_BLANK_UNBLANK) {
-				ret = Nanosic_state_write(SCREEN_ON);
-				dbgprint(
-					ALERT_LEVEL,
-					"keyboard_drm_notifier_callback keyboard resume: write screen on:%d\n",
-					ret);
-			} else if (*blank == MI_DRM_BLANK_POWERDOWN) {
-				dbgprint(
-					ALERT_LEVEL,
-					"keyboard_drm_notifier_callback keyboard suspend");
-				queue_work(mdata->event_wq,
-					   &mdata->suspend_work);
-			}
+	switch (notification->notif_type) {
+	case DRM_PANEL_EVENT_UNBLANK:
+		flush_workqueue(kb_data->event_wq);
+		if (notification->notif_data.early_trigger) {
+			dbgprint(
+				ALERT_LEVEL,
+				"keyboard_panel_notifier_callback keyboard early resume");
+			queue_work(kb_data->event_wq, &kb_data->resume_work);
+		} else {
+			ret = Nanosic_state_write(SCREEN_ON);
+			dbgprint(
+				ALERT_LEVEL,
+				"keyboard_panel_notifier_callback keyboard resume: write screen on:%d\n",
+				ret);
 		}
+		break;
+	case DRM_PANEL_EVENT_BLANK:
+	case DRM_PANEL_EVENT_BLANK_LP:
+		flush_workqueue(kb_data->event_wq);
+		if (notification->notif_data.early_trigger) {
+			ret = Nanosic_state_write(SCREEN_OFF);
+			dbgprint(
+				ALERT_LEVEL,
+				"keyboard_panel_notifier_callback keyboard early suspend: write screen off:%d\n",
+				ret);
+		} else {
+			dbgprint(
+				ALERT_LEVEL,
+				"keyboard_panel_notifier_callback keyboard suspend");
+			queue_work(kb_data->event_wq, &kb_data->suspend_work);
+		}
+		break;
+	default:
+		break;
 	}
-
-	return 0;
 }
 
-late_initcall(nanosic_driver_init);
+module_init(nanosic_driver_init);
 module_exit(nanosic_driver_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("bin.yuan@nanosic.com");

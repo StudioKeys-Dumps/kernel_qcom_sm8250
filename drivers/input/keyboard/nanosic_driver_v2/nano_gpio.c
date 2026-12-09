@@ -44,7 +44,7 @@ bool g_panel_status = false; /*1:on, 0:off*/
  * @brief   Nanosic_i2c_irq
  *          GPIO 唤醒中断处理程序
  ** */
-irqreturn_t Nanosic_wakeup_irq(int irq, void *dev_id)
+static irqreturn_t Nanosic_wakeup_irq(int irq, void *dev_id)
 {
 	if (g_panel_status == false && gI2c_client != NULL) {
 		pm_wakeup_event(gI2c_client->dev, 1000);
@@ -110,16 +110,6 @@ int Nanosic_GPIO_register(int vdd_pin, int reset_pin, int status_pin,
 		dbgprint(ERROR_LEVEL, "request vdd gpio fail\n");
 		goto _err2;
 	}
-
-	err = gpio_export(gpio_reset_pin, true);
-	if (err)
-		dbgprint(ERROR_LEVEL, "export reset gpio fail\n");
-	err = gpio_export(gpio_status_pin, true);
-	if (err)
-		dbgprint(ERROR_LEVEL, "export status gpio fail\n");
-	err = gpio_export(gpio_vdd_pin, true);
-	if (err)
-		dbgprint(ERROR_LEVEL, "export vdd gpio fail\n");
 
 #ifdef SUPPORT_GPIO_SLEEP_FUNCTION
 	err = gpio_request(gpio_sleep_pin, NULL);
