@@ -15,7 +15,7 @@
 #include <linux/input.h>
 #include <linux/input/mt.h>
 #include <linux/timer.h>
-#include <linux/timex.h>
+#include <linux/timekeeping.h>
 #include <linux/rtc.h>
 
 /*SDK版本号*/
@@ -143,49 +143,48 @@ extern int debuglevel;
 #define dbgprint(__level, __format, __args...)                                 \
 	do {                                                                   \
 		if ((int)debuglevel >= (int)__level) {                         \
-			struct timex txc;                                      \
+			struct timespec64 ts;                                  \
 			struct rtc_time tm;                                    \
-			do_gettimeofday(&(txc.time));                          \
-			txc.time.tv_sec -= sys_tz.tz_minuteswest * 60;         \
-			rtc_time_to_tm(txc.time.tv_sec, &tm);                  \
+			ktime_get_real_ts64(&ts);                              \
+			rtc_time64_to_tm(ts.tv_sec, &tm);                      \
 			switch ((int)debuglevel) {                             \
 			case 0:                                                \
 			case 1:                                                \
 			case 2:                                                \
-				printk("[%02d:%02d:%02d.%03zu] <2>" DRV_TOKEN  \
+				printk("[%02d:%02d:%02d.%03ld] <2>" DRV_TOKEN  \
 				       ": " __format,                          \
 				       tm.tm_hour, tm.tm_min, tm.tm_sec,       \
-				       txc.time.tv_usec / 1000, ##__args);     \
+				       ts.tv_nsec / NSEC_PER_MSEC, ##__args);  \
 				break;                                         \
 			case 3:                                                \
-				printk("[%02d:%02d:%02d.%03zu] <3>" DRV_TOKEN  \
+				printk("[%02d:%02d:%02d.%03ld] <3>" DRV_TOKEN  \
 				       ": " __format,                          \
 				       tm.tm_hour, tm.tm_min, tm.tm_sec,       \
-				       txc.time.tv_usec / 1000, ##__args);     \
+				       ts.tv_nsec / NSEC_PER_MSEC, ##__args);  \
 				break;                                         \
 			case 4:                                                \
-				printk("[%02d:%02d:%02d.%03zu] <4>" DRV_TOKEN  \
+				printk("[%02d:%02d:%02d.%03ld] <4>" DRV_TOKEN  \
 				       ": " __format,                          \
 				       tm.tm_hour, tm.tm_min, tm.tm_sec,       \
-				       txc.time.tv_usec / 1000, ##__args);     \
+				       ts.tv_nsec / NSEC_PER_MSEC, ##__args);  \
 				break;                                         \
 			case 5:                                                \
-				printk("[%02d:%02d:%02d.%03zu] <5>" DRV_TOKEN  \
+				printk("[%02d:%02d:%02d.%03ld] <5>" DRV_TOKEN  \
 				       ": " __format,                          \
 				       tm.tm_hour, tm.tm_min, tm.tm_sec,       \
-				       txc.time.tv_usec / 1000, ##__args);     \
+				       ts.tv_nsec / NSEC_PER_MSEC, ##__args);  \
 				break;                                         \
 			case 6:                                                \
-				printk("[%02d:%02d:%02d.%03zu] <6>" DRV_TOKEN  \
+				printk("[%02d:%02d:%02d.%03ld] <6>" DRV_TOKEN  \
 				       ": " __format,                          \
 				       tm.tm_hour, tm.tm_min, tm.tm_sec,       \
-				       txc.time.tv_usec / 1000, ##__args);     \
+				       ts.tv_nsec / NSEC_PER_MSEC, ##__args);  \
 				break;                                         \
 			default:                                               \
-				printk("[%02d:%02d:%02d.%03zu] <7>" DRV_TOKEN  \
+				printk("[%02d:%02d:%02d.%03ld] <7>" DRV_TOKEN  \
 				       ": " __format,                          \
 				       tm.tm_hour, tm.tm_min, tm.tm_sec,       \
-				       txc.time.tv_usec / 1000, ##__args);     \
+				       ts.tv_nsec / NSEC_PER_MSEC, ##__args);  \
 				break;                                         \
 			}                                                      \
 		}                                                              \
@@ -289,9 +288,12 @@ extern int Nanosic_cache_insert(EM_PacketType type, void *data, size_t datalen);
 extern int Nanosic_cache_init(void);
 extern int Nanosic_cache_release(void);
 extern int Nanosic_cache_put(void);
+extern int Nanosic_workQueue_schedule_external(struct work_struct *work);
 extern void Nanosic_PM_init(void);
 extern void Nanosic_PM_free(void);
 extern void Nanosic_PM_try_wakeup(void);
+extern void Nanosic_PM_sleep(void);
+extern void Nanosic_PM_expire(struct timer_list *timer);
 
 extern char gVers803x[21];
 extern char gVers176x[21];
@@ -320,32 +322,5 @@ extern void Nanosic_GPIO_set(bool status);
 	}
 
 extern void Nanosic_GPIO_sleep(bool sleep);
-
-struct xiaomi_keyboard_data {
-	struct notifier_block drm_notif;
-	bool dev_pm_suspend;
-	int irq;
-	struct workqueue_struct *event_wq;
-	struct work_struct resume_work;
-	struct work_struct suspend_work;
-};
-
-static struct xiaomi_keyboard_data *mdata;
-
-__attribute__((unused)) static int xiaomi_keyboard_init(
-	struct nano_i2c_client *i2c_client);
-__attribute__((unused)) static void
-keyboard_resume_work(struct work_struct *work);
-__attribute__((unused)) static void
-keyboard_suspend_work(struct work_struct *work);
-__attribute__((unused)) static int
-xiaomi_keyboard_pm_suspend(struct device *dev);
-__attribute__((unused)) static int
-xiaomi_keyboard_pm_resume(struct device *dev);
-__attribute__((unused)) static int xiaomi_keyboard_remove(void);
-__attribute__((unused)) static const struct dev_pm_ops xiaomi_keyboard_pm_ops;
-__attribute__((unused)) static int
-keyboard_drm_notifier_callback(struct notifier_block *self, unsigned long event,
-			       void *data);
 
 #endif /* _ALBRX_H_ */
