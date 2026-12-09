@@ -1367,6 +1367,76 @@ static int smb5_batt_prop_is_writeable(struct power_supply *psy,
 	return 0;
 }
 
+static ssize_t input_suspend_show(struct device *dev,
+				  struct device_attribute *attr, char *buf)
+{
+	struct smb_charger *chg = power_supply_get_drvdata(to_power_supply(dev));
+	union power_supply_propval val = {0};
+	int rc;
+
+	rc = smblib_get_prop_input_suspend(chg, &val);
+	if (rc < 0)
+		return rc;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val.intval);
+}
+
+static ssize_t input_suspend_store(struct device *dev,
+				   struct device_attribute *attr,
+				   const char *buf, size_t count)
+{
+	struct smb_charger *chg = power_supply_get_drvdata(to_power_supply(dev));
+	union power_supply_propval pval = {0};
+	int val, rc;
+
+	if (kstrtoint(buf, 0, &val))
+		return -EINVAL;
+
+	pval.intval = !!val;
+	rc = smblib_set_prop_input_suspend(chg, &pval);
+	return rc < 0 ? rc : count;
+}
+static DEVICE_ATTR_RW(input_suspend);
+
+static ssize_t battery_charging_enabled_show(struct device *dev,
+					     struct device_attribute *attr,
+					     char *buf)
+{
+	struct smb_charger *chg = power_supply_get_drvdata(to_power_supply(dev));
+	union power_supply_propval val = {0};
+	int rc;
+
+	rc = smblib_get_prop_battery_charging_enabled(chg, &val);
+	if (rc < 0)
+		return rc;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val.intval);
+}
+
+static ssize_t battery_charging_enabled_store(struct device *dev,
+					      struct device_attribute *attr,
+					      const char *buf, size_t count)
+{
+	struct smb_charger *chg = power_supply_get_drvdata(to_power_supply(dev));
+	union power_supply_propval pval = {0};
+	int val, rc;
+
+	if (kstrtoint(buf, 0, &val))
+		return -EINVAL;
+
+	pval.intval = !!val;
+	rc = smblib_set_prop_battery_charging_enabled(chg, &pval);
+	return rc < 0 ? rc : count;
+}
+static DEVICE_ATTR_RW(battery_charging_enabled);
+
+static struct attribute *smb5_batt_attrs[] = {
+	&dev_attr_input_suspend.attr,
+	&dev_attr_battery_charging_enabled.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(smb5_batt);
+
 static const struct power_supply_desc batt_psy_desc = {
 	.name = "battery",
 	.type = POWER_SUPPLY_TYPE_BATTERY,
@@ -1385,6 +1455,7 @@ static int smb5_init_batt_psy(struct smb5 *chip)
 
 	batt_cfg.drv_data = chg;
 	batt_cfg.of_node = chg->dev->of_node;
+	batt_cfg.attr_grp = smb5_batt_groups;
 	chg->batt_psy = devm_power_supply_register(chg->dev,
 					   &batt_psy_desc,
 					   &batt_cfg);
