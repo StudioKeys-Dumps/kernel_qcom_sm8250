@@ -74,44 +74,37 @@ static struct nano_input_create_dev gTouchDevice = {
  ** */
 int Nanosic_input_write(EM_PacketType type, void *buf, size_t len)
 {
+	struct hid_device *hdev = NULL;
 	int ret = -1;
+
+	if (!Nanosonic_get_device_registered())
+		return 0;
+
 	switch (type) {
 	case EM_PACKET_KEYBOARD:
-		//dbgprint(DEBUG_LEVEL,"report keyboard event\n");
-		ret = hid_input_report(gVirtualKeyboardDev, HID_INPUT_REPORT,
-				       buf, min_t(size_t, len, 100), 0);
-		if (ret)
-			dbgprint(
-				ERROR_LEVEL,
-				"Nanosic_input_write：report keyboard event err: %d \n",
-				ret);
+		hdev = gVirtualKeyboardDev;
 		break;
-
 	case EM_PACKET_CONSUMER:
-		ret = hid_input_report(gVirtualConsumerDev, HID_INPUT_REPORT,
-				       buf, min_t(size_t, len, 100), 0);
-		if (ret)
-			dbgprint(
-				ERROR_LEVEL,
-				"Nanosic_input_write：report keyboard event err: %d \n",
-				ret);
+		hdev = gVirtualConsumerDev;
 		break;
-
 	case EM_PACKET_MOUSE:
-		//dbgprint(DEBUG_LEVEL,"report mouse event \n");
-		hid_input_report(gVirtualMouseDev, HID_INPUT_REPORT, buf,
-				 min_t(size_t, len, 100), 0);
+		hdev = gVirtualMouseDev;
 		break;
-
 	case EM_PACKET_TOUCH:
-		//dbgprint(DEBUG_LEVEL,"report touch event\n");
-		hid_input_report(gVirtualTouchDev, HID_INPUT_REPORT, buf,
-				 min_t(size_t, len, 100), 0);
+		hdev = gVirtualTouchDev;
 		break;
-
 	default:
-		break;
+		return 0;
 	}
+
+	if (IS_ERR_OR_NULL(hdev))
+		return 0;
+
+	ret = hid_input_report(hdev, HID_INPUT_REPORT, buf,
+			       min_t(size_t, len, 100), 0);
+	if (ret && (type == EM_PACKET_KEYBOARD || type == EM_PACKET_CONSUMER))
+		dbgprint(ERROR_LEVEL,
+			 "Nanosic_input_write: report event err: %d\n", ret);
 
 	return 0;
 }
