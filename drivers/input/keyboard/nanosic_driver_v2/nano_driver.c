@@ -146,11 +146,7 @@ static int nanosic_803_probe(struct i2c_client *client)
 	if (ret < 0)
 		goto _err1;
 
-	/*initialize input module*/
-	ret = Nanosic_input_register();
-	if (ret < 0)
-		goto _err2;
-
+	/* Virtual HID devices stay unregistered until a powered keyboard connects */
 	ret = Nanosic_GPIO_register(vdd_pin, reset_pin, status_pin, irq_pin,
 				    sleep_pin);
 	if (ret < 0)
@@ -197,8 +193,8 @@ _err4:
 	Nanosic_cache_release();
 	device_init_wakeup(gI2c_client->dev, 0);
 _err3:
-	Nanosic_input_release();
-_err2:
+	if (Nanosonic_get_device_registered())
+		Nanosic_input_release();
 	Nanosic_chardev_release();
 _err1:
 	return -1;
@@ -222,7 +218,8 @@ static void nanosic_803_remove(struct i2c_client *client)
 	Nanosic_chardev_release();
 
 	/*release input module*/
-	Nanosic_input_release();
+	if (Nanosonic_get_device_registered())
+		Nanosic_input_release();
 
 	/*release i2c module*/
 	Nanosic_i2c_release(I2client);
