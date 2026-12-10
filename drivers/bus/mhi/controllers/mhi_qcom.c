@@ -881,6 +881,9 @@ rpm_resume_exit:
 
 static int mhi_system_resume(struct device *dev)
 {
+	if (pm_runtime_status_suspended(dev))
+		return 0;
+
 	return mhi_runtime_resume(dev);
 }
 
@@ -901,6 +904,12 @@ int mhi_system_suspend(struct device *dev)
 
 	if (!mhi_priv->powered_on) {
 		MHI_CNTRL_LOG("Not fully powered, return success\n");
+		mutex_unlock(&mhi_cntrl->pm_mutex);
+		return 0;
+	}
+
+	if (pm_runtime_status_suspended(dev)) {
+		MHI_CNTRL_LOG("Already runtime suspended\n");
 		mutex_unlock(&mhi_cntrl->pm_mutex);
 		return 0;
 	}
