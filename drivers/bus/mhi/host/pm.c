@@ -896,10 +896,16 @@ static void mhi_flush_events(struct mhi_controller *mhi_cntrl)
 		if (mhi_event->offload_ev)
 			continue;
 
-		if (mhi_event->priority == MHI_ER_PRIORITY_HI_SLEEP)
-			flush_work(&mhi_event->work);
-		else
+		if (mhi_event->priority != MHI_ER_PRIORITY_HI_SLEEP) {
 			tasklet_unlock_wait(&mhi_event->task);
+			continue;
+		}
+
+		/* Queued behind the state worker on the ordered hiprio_wq */
+		if (current_work() == &mhi_cntrl->st_worker)
+			continue;
+
+		flush_work(&mhi_event->work);
 	}
 }
 
