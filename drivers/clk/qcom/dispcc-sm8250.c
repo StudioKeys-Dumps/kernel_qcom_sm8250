@@ -413,10 +413,10 @@ static struct clk_rcg2 disp_cc_mdss_dp_crypto1_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 12800,
-			[VDD_LOWER] = 180000,
-			[VDD_LOW_L1] = 360000,
-			[VDD_NOMINAL] = 540000},
+			[VDD_MIN] = 12800000,
+			[VDD_LOWER] = 180000000,
+			[VDD_LOW_L1] = 360000000,
+			[VDD_NOMINAL] = 540000000},
 	},
 };
 
@@ -446,10 +446,10 @@ static struct clk_rcg2 disp_cc_mdss_dp_crypto_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 12800,
-			[VDD_LOWER] = 180000,
-			[VDD_LOW_L1] = 360000,
-			[VDD_NOMINAL] = 540000},
+			[VDD_MIN] = 12800000,
+			[VDD_LOWER] = 180000000,
+			[VDD_LOW_L1] = 360000000,
+			[VDD_NOMINAL] = 540000000},
 	},
 };
 
@@ -468,10 +468,10 @@ static struct clk_rcg2 disp_cc_mdss_dp_link1_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 19200,
-			[VDD_LOWER] = 270000,
-			[VDD_LOW_L1] = 540000,
-			[VDD_NOMINAL] = 810000},
+			[VDD_MIN] = 19200000,
+			[VDD_LOWER] = 270000000,
+			[VDD_LOW_L1] = 540000000,
+			[VDD_NOMINAL] = 810000000},
 	},
 };
 
@@ -490,10 +490,10 @@ static struct clk_rcg2 disp_cc_mdss_dp_link_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 19200,
-			[VDD_LOWER] = 270000,
-			[VDD_LOW_L1] = 540000,
-			[VDD_NOMINAL] = 810000},
+			[VDD_MIN] = 19200000,
+			[VDD_LOWER] = 270000000,
+			[VDD_LOW_L1] = 540000000,
+			[VDD_NOMINAL] = 810000000},
 	},
 };
 
@@ -512,9 +512,9 @@ static struct clk_rcg2 disp_cc_mdss_dp_pixel1_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 19200,
-			[VDD_LOWER] = 337500,
-			[VDD_NOMINAL] = 675000},
+			[VDD_MIN] = 19200000,
+			[VDD_LOWER] = 337500000,
+			[VDD_NOMINAL] = 675000000},
 	},
 };
 
@@ -534,9 +534,9 @@ static struct clk_rcg2 disp_cc_mdss_dp_pixel2_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 19200,
-			[VDD_LOWER] = 337500,
-			[VDD_NOMINAL] = 675000},
+			[VDD_MIN] = 19200000,
+			[VDD_LOWER] = 337500000,
+			[VDD_NOMINAL] = 675000000},
 	},
 };
 
@@ -555,9 +555,9 @@ static struct clk_rcg2 disp_cc_mdss_dp_pixel_clk_src = {
 		.vdd_class = &vdd_mm,
 		.num_rate_max = VDD_NUM,
 		.rate_max = (unsigned long[VDD_NUM]) {
-			[VDD_MIN] = 19200,
-			[VDD_LOWER] = 337500,
-			[VDD_NOMINAL] = 675000},
+			[VDD_MIN] = 19200000,
+			[VDD_LOWER] = 337500000,
+			[VDD_NOMINAL] = 675000000},
 	},
 };
 
@@ -1695,31 +1695,31 @@ static int disp_cc_sm8250_fixup(struct platform_device *pdev,
 	}
 
 	if (of_device_is_compatible(pdev->dev.of_node, "qcom,sc8180x-dispcc")) {
-		disp_cc_mdss_dp_pixel1_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 337500;
-		disp_cc_mdss_dp_pixel1_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000;
-		disp_cc_mdss_dp_pixel2_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 337500;
-		disp_cc_mdss_dp_pixel2_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000;
-		disp_cc_mdss_dp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 337500;
-		disp_cc_mdss_dp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000;
+		disp_cc_mdss_dp_pixel1_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 337500000;
+		disp_cc_mdss_dp_pixel1_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000000;
+		disp_cc_mdss_dp_pixel2_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 337500000;
+		disp_cc_mdss_dp_pixel2_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000000;
+		disp_cc_mdss_dp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 337500000;
+		disp_cc_mdss_dp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000000;
 
 		disp_cc_mdss_dp_crypto_clk_src.freq_tbl =
 			ftbl_disp_cc_mdss_dp_crypto_clk_src_sc8180x;
 		disp_cc_mdss_dp_crypto1_clk_src.freq_tbl =
 			ftbl_disp_cc_mdss_dp_crypto1_clk_src_sc8180x;
 
-		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_MIN] = 19200;
-		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_LOWER] = 270000;
-		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 594000;
-		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 810000;
+		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_MIN] = 19200000;
+		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_LOWER] = 270000000;
+		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 594000000;
+		disp_cc_mdss_edp_link_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 810000000;
 
 		disp_cc_mdss_edp_pixel_clk_src.parent_map = disp_cc_parent_map_4_sc8180x;
 		disp_cc_mdss_edp_pixel_clk_src.clkr.hw.init =
 			&disp_cc_mdss_edp_pixel_clk_src_sc8180x;
 
-		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_MIN] = 19200;
-		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_LOWER] = 337500;
-		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 371500;
-		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000;
+		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_MIN] = 19200000;
+		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_LOWER] = 337500000;
+		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_LOW_L1] = 371500000;
+		disp_cc_mdss_edp_pixel_clk_src.clkr.vdd_data.rate_max[VDD_NOMINAL] = 675000000;
 	} else if (of_device_is_compatible(pdev->dev.of_node, "qcom,sm8350-dispcc")) {
 		static struct clk_rcg2 * const rcgs[] = {
 			&disp_cc_mdss_byte0_clk_src,
