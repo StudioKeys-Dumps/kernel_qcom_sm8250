@@ -42,6 +42,8 @@ struct xiaomi_keyboard_data {
 	struct workqueue_struct *event_wq;
 	struct work_struct resume_work;
 	struct work_struct suspend_work;
+	struct work_struct screen_on_work;
+	struct work_struct screen_off_work;
 };
 
 static struct xiaomi_keyboard_data *mdata;
@@ -50,6 +52,8 @@ static struct drm_panel *active_panel;
 static int xiaomi_keyboard_init(struct nano_i2c_client *i2c_client);
 static void keyboard_resume_work(struct work_struct *work);
 static void keyboard_suspend_work(struct work_struct *work);
+static void keyboard_screen_on_work(struct work_struct *work);
+static void keyboard_screen_off_work(struct work_struct *work);
 static int xiaomi_keyboard_pm_suspend(struct device *dev);
 static int xiaomi_keyboard_pm_resume(struct device *dev);
 static int xiaomi_keyboard_remove(void);
@@ -287,8 +291,8 @@ static int xiaomi_keyboard_init(struct nano_i2c_client *i2c_client)
 	mdata->irq = i2c_client->irqno;
 	dbgprint(ALERT_LEVEL, "xiaomi_keyboard_init:irq:%d", mdata->irq);
 	mdata->event_wq =
-		alloc_workqueue("kb-event-queue",
-				WQ_UNBOUND | WQ_HIGHPRI | WQ_CPU_INTENSIVE, 1);
+		alloc_ordered_workqueue("kb-event-queue",
+					WQ_HIGHPRI | WQ_CPU_INTENSIVE);
 	if (!mdata->event_wq) {
 		dbgprint(
 			ALERT_LEVEL,
@@ -297,6 +301,8 @@ static int xiaomi_keyboard_init(struct nano_i2c_client *i2c_client)
 	}
 	INIT_WORK(&mdata->resume_work, keyboard_resume_work);
 	INIT_WORK(&mdata->suspend_work, keyboard_suspend_work);
+	INIT_WORK(&mdata->screen_on_work, keyboard_screen_on_work);
+	INIT_WORK(&mdata->screen_off_work, keyboard_screen_off_work);
 
 	if (active_panel) {
 		mdata->notifier_cookie = panel_event_notifier_register(
@@ -396,6 +402,21 @@ static void keyboard_resume_work(struct work_struct *work)
 			 ret);
 }
 
+static void keyboard_screen_on_work(struct work_struct *work)
+{
+	int ret = Nanosic_state_write(SCREEN_ON);
+
+	dbgprint(ALERT_LEVEL, "keyboard resume: write screen on:%d\n", ret);
+}
+
+static void keyboard_screen_off_work(struct work_struct *work)
+{
+	int ret = Nanosic_state_write(SCREEN_OFF);
+
+	dbgprint(ALERT_LEVEL, "keyboard early suspend: write screen off:%d\n",
+		 ret);
+}
+
 static void keyboard_suspend_work(struct work_struct *work)
 {
 	dbgprint(ALERT_LEVEL, "keyboard_suspend_work: enter\n");
@@ -465,37 +486,31 @@ static void keyboard_panel_notifier_callback(
 	enum panel_event_notifier_tag tag,
 	struct panel_event_notification *notification, void *client_data)
 {
-	int ret = 0;
 	struct xiaomi_keyboard_data *kb_data = client_data;
 
 	if (!notification || !kb_data || !kb_data->event_wq)
 		return;
 
 	switch (notification->notif_type) {
+	/*
+	 * Talking to the keyboard can take a second when it does not answer,
+	 * and these callbacks run in the display power path. Queue everything
+	 * on the ordered event_wq so the panel never waits for the keyboard.
+	 */
 	case DRM_PANEL_EVENT_UNBLANK:
-		flush_workqueue(kb_data->event_wq);
 		if (notification->notif_data.early_trigger) {
 			dbgprint(
 				ALERT_LEVEL,
-				"keyboard_panel_notifier_callback keyboard early resume");
+				"keyboard_panel_notifier_callback keyboard early resume\n");
 			queue_work(kb_data->event_wq, &kb_data->resume_work);
 		} else {
-			ret = Nanosic_state_write(SCREEN_ON);
-			dbgprint(
-				ALERT_LEVEL,
-				"keyboard_panel_notifier_callback keyboard resume: write screen on:%d\n",
-				ret);
+			queue_work(kb_data->event_wq, &kb_data->screen_on_work);
 		}
 		break;
 	case DRM_PANEL_EVENT_BLANK:
 	case DRM_PANEL_EVENT_BLANK_LP:
-		flush_workqueue(kb_data->event_wq);
 		if (notification->notif_data.early_trigger) {
-			ret = Nanosic_state_write(SCREEN_OFF);
-			dbgprint(
-				ALERT_LEVEL,
-				"keyboard_panel_notifier_callback keyboard early suspend: write screen off:%d\n",
-				ret);
+			queue_work(kb_data->event_wq, &kb_data->screen_off_work);
 		} else {
 			dbgprint(
 				ALERT_LEVEL,
