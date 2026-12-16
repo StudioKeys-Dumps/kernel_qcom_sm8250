@@ -2,9 +2,6 @@
 
 ccflags-y += -I$(src)
 
-# Subdirectories
-obj-y += zram/
-
 obj-$(CONFIG_VIRTIO_BLK) += virtio_block.o
 virtio_block-objs += virtio_blk.o
 
