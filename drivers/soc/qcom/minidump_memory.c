@@ -164,9 +164,9 @@ static void md_dump_meminfo(struct seq_buf *m)
 	show_val_kb(m, "PageTables:     ",
 		    global_node_page_state(NR_PAGETABLE));
 	show_val_kb(m, "Bounce:         ",
-		    global_zone_page_state(NR_BOUNCE));
+		    0);
 	show_val_kb(m, "WritebackTmp:   ",
-		    global_node_page_state(NR_WRITEBACK_TEMP));
+		    0);
 	seq_buf_printf(m, "VmallocTotal:   %8lu kB\n",
 		   (unsigned long)VMALLOC_TOTAL >> 10);
 	show_val_kb(m, "VmallocUsed: ", vmalloc_nr_pages());
@@ -442,7 +442,7 @@ static bool check_unaccounted(char *buf, ssize_t count,
 	unsigned int nr_entries;
 	struct accounted_call_site *call_site;
 
-	if ((page->flags &
+	if ((page->flags.f &
 		((1UL << PG_lru) | (1UL << PG_swapbacked))))
 		return false;
 
@@ -493,12 +493,12 @@ static ssize_t dump_page_owner_md(char *buf, size_t count,
 					goto dump;
 				break;
 			case 0x4:
-				if (page->flags & (1UL << PG_swapbacked))
+				if (page->flags.f & (1UL << PG_swapbacked))
 					goto dump;
 				break;
 			case 0x8:
-				if ((page->flags & (1UL << PG_lru)) &&
-					~(page->flags & (1UL << PG_swapbacked)))
+				if ((page->flags.f & (1UL << PG_lru)) &&
+					~(page->flags.f & (1UL << PG_swapbacked)))
 					goto dump;
 				break;
 			default:
@@ -1172,6 +1172,7 @@ static void md_dma_buf_info(char *m, size_t dump_size)
 {
 	int ret;
 	struct dma_buf_priv dma_buf_priv;
+	struct dma_buf *dmabuf;
 	struct priv_buf buf;
 
 	/* Bail if we're not in task context or in an atomic context */
@@ -1191,7 +1192,14 @@ static void md_dma_buf_info(char *m, size_t dump_size)
 			"size", "flags", "mode", "count", "ino");
 	buf.offset = ret;
 
-	ret = get_dmabuf_debugfs_data(dump_bufinfo, (void *)&dma_buf_priv);
+	ret = 0;
+	for (dmabuf = dma_buf_iter_begin(); dmabuf; dmabuf = dma_buf_iter_next(dmabuf)) {
+		ret = dump_bufinfo(dmabuf, &dma_buf_priv);
+		if (ret) {
+			dma_buf_put(dmabuf);
+			break;
+		}
+	}
 	if (ret)
 		pr_err("Error occurred during dmabuf debugfs data collection!\n");
 
@@ -1524,4 +1532,4 @@ int md_minidump_memory_init(void)
 	return error;
 }
 
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");

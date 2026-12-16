@@ -736,7 +736,7 @@ static void md_dump_cgroup_state(char *status, struct sched_entity *se_p,
 		md_dump_task_info(task, status, curr);
 		return;
 	}
-	nr_running = my_q->nr_running;
+	nr_running = my_q->nr_queued;
 	md_dump_align();
 	seq_buf_printf(md_runq_seq_buf, "%s: %d process is grouping\n",
 				   status, nr_running);
@@ -996,7 +996,7 @@ static void md_dump_runqueues(void)
 			       cpu, rq->nr_running, cpu_curr(cpu)->pid);
 		seq_buf_printf(md_runq_seq_buf,
 			       "CFS has %d process\n",
-			       cfs->nr_running);
+			       cfs->nr_queued);
 		md_dump_cfs_rq(cfs, cpu_curr(cpu));
 		seq_buf_printf(md_runq_seq_buf,
 			       "RT has %d process\n",
@@ -1361,15 +1361,9 @@ static int register_vmap_mem(const char *name, void *virual_addr, size_t dump_le
 	return 0;
 }
 
-struct module_sect_attr {
-	struct bin_attribute battr;
-	unsigned long address;
-};
-
 struct module_sect_attrs {
 	struct attribute_group grp;
-	unsigned int nsections;
-	struct module_sect_attr attrs[];
+	struct bin_attribute attrs[];
 };
 
 static int md_module_process(struct module *mod)
@@ -1394,11 +1388,12 @@ static int md_module_process(struct module *mod)
 			dump_end = dump_start + mod->mem[MOD_DATA].size;
 			if (((dump_end - dump_start) / PAGE_SIZE) <
 				msm_minidump_get_available_region()) {
-				for (i = 0; i < mod->sect_attrs->nsections ; i++) {
-					sec_addr = mod->sect_attrs->attrs[i].address;
+				for (i = 0; mod->sect_attrs->grp.bin_attrs[i]; i++) {
+					sec_addr = (unsigned long)
+						mod->sect_attrs->attrs[i].private;
 					if (sec_addr >= dump_start && sec_addr < dump_end) {
 						seq_buf_printf(md_mod_info_seq_buf, ", %s: %lx",
-							mod->sect_attrs->attrs[i].battr.attr.name,
+							mod->sect_attrs->attrs[i].attr.name,
 									sec_addr);
 					}
 				}
