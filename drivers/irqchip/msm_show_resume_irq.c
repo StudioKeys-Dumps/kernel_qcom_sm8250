@@ -20,6 +20,8 @@
 #include <linux/notifier.h>
 #include <linux/suspend.h>
 
+struct partition_affinity;
+
 struct gic_chip_data {
 	struct fwnode_handle	*fwnode;
 	phys_addr_t		dist_phys_base;
@@ -32,7 +34,8 @@ struct gic_chip_data {
 	u64			flags;
 	bool			has_rss;
 	unsigned int		ppi_nr;
-	struct partition_desc	**ppi_descs;
+	struct partition_affinity *parts;
+	unsigned int		nr_parts;
 };
 
 struct gic_chip_data *gic_data_glb;
@@ -60,7 +63,7 @@ struct gic_chip_data_ds {
 
 static struct gic_chip_data_ds gic_data_ds __read_mostly;
 
-static void gic_suspend_ds(void *data, struct gic_chip_data *gic_data, int *ret)
+static void gic_suspend_ds(void *data, struct gic_chip_data *gic_data)
 {
 	int i;
 	void __iomem *rdist_base = gic_data_rdist_sgi_base();
@@ -82,7 +85,6 @@ static void gic_suspend_ds(void *data, struct gic_chip_data *gic_data, int *ret)
 
 	for (i = 2; i < gic_line_nr / 16; i++)
 		gic_data_ds.irq_edg_lvl[i] = readl_relaxed(base + GICD_ICFGR + i * 4);
-	*ret = 0;
 }
 
 static void gic_resume_ds(struct gic_chip_data *gic_data)
