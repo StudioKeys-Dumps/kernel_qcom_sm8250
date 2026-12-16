@@ -1,6 +1,5 @@
 kona_perf_config = {
     # keep sorted
-    "CONFIG_AQUANTIA_PHY": "m",
     "CONFIG_ARCH_KONA": "y",
     "CONFIG_ARM64_AMU_EXTN": "n",
     "CONFIG_ARM_QCOM_CPUFREQ_HW": "m",
@@ -13,7 +12,6 @@ kona_perf_config = {
     "CONFIG_ARM_SMMU_SELFTEST": "n",
     "CONFIG_BACKLIGHT_KTZ8866": "m",
     "CONFIG_BACKLIGHT_QCOM_SPMI_WLED": "m",
-    "CONFIG_BRIDGE_EBT_BROUTE": "m",
     "CONFIG_BRIDGE_NF_EBTABLES": "m",
     "CONFIG_BT_HCIUART": "n",
     "CONFIG_CFG80211": "m",
@@ -79,7 +77,6 @@ kona_perf_config = {
     "CONFIG_GUNYAH_QCOM_PLATFORM": "n",
     "CONFIG_HVC_GUNYAH": "n",
     "CONFIG_HVC_GUNYAH_CONSOLE": "n",
-    "CONFIG_HWMON": "m",
     "CONFIG_HWSPINLOCK_QCOM": "m",
     "CONFIG_I2C_CHARDEV": "m",
     "CONFIG_I2C_GPIO": "m",
@@ -316,7 +313,6 @@ kona_perf_config = {
     "CONFIG_QTI_THERMAL_LIMITS_DCVS": "m",
     "CONFIG_QTI_THERMAL_VENDOR_HOOK": "m",
     "CONFIG_QTI_USERSPACE_CDEV": "m",
-    "CONFIG_R8169": "m",
     "CONFIG_REALTEK_PHY": "m",
     "CONFIG_REBOOT_MODE": "m",
     "CONFIG_REGMAP_QTI_DEBUGFS": "m",
