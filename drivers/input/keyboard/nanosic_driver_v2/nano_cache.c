@@ -98,7 +98,7 @@ int Nanosic_cache_put(void)
 	}
 
 	if (timer_pending(&input_cache->cache_timer))
-		del_timer_sync(&input_cache->cache_timer);
+		timer_delete_sync(&input_cache->cache_timer);
 
 	spin_lock(&input_cache->cache_spinlock);
 
@@ -191,7 +191,7 @@ int Nanosic_cache_release(void)
 	input_cache_t *input_cache = &gInputCache;
 
 	if (timer_pending(&input_cache->cache_timer)) {
-		del_timer(&input_cache->cache_timer);
+		timer_delete(&input_cache->cache_timer);
 	}
 	dbgprint(INFO_LEVEL, "cache release ok\n");
 	return 0;

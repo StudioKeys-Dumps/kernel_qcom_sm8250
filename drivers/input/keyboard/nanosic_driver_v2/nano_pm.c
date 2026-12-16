@@ -120,7 +120,7 @@ void Nanosic_PM_init(void)
 void Nanosic_PM_free(void)
 {
 	if (timer_pending(&pm_timer))
-		del_timer(&pm_timer);
+		timer_delete(&pm_timer);
 
 	dbgprint(ALERT_LEVEL, "PM module release\n");
 }
