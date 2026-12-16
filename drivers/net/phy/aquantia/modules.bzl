@@ -5,7 +5,7 @@ def register_modules(registry):
         config = "CONFIG_AQUANTIA_PHY",
         srcs = [
             # do not sort
-            "lib/crc-itu-t.c",
+            "lib/crc/crc-itu-t.c",
             "drivers/net/phy/aquantia/aquantia_main.c",
             "drivers/net/phy/aquantia/aquantia_firmware.c",
             "drivers/net/phy/aquantia/aquantia_leds.c",
