@@ -103,6 +103,7 @@ static DEFINE_PER_CPU(struct freq_qos_request, qos_min_req);
 int ufsqcom_dump_regs(struct ufs_hba *hba, size_t offset, size_t len,
 		     const char *prefix, enum ufshcd_res id)
 {
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	u32 *regs;
 	size_t pos;
 
@@ -114,7 +115,7 @@ int ufsqcom_dump_regs(struct ufs_hba *hba, size_t offset, size_t len,
 		return -ENOMEM;
 
 	for (pos = 0; pos < len; pos += 4)
-		regs[pos / 4] = readl(hba->res[id].base + offset + pos);
+		regs[pos / 4] = readl(host->res[id].base + offset + pos);
 
 	print_hex_dump(KERN_ERR, prefix,
 		       len > 4 ? DUMP_PREFIX_OFFSET : DUMP_PREFIX_NONE,
@@ -2625,9 +2626,6 @@ static int ufs_qcom_panic_handler(struct notifier_block *nb,
 	dev_err(hba->dev, "last_hibern8_exit_tstamp at %lld us, hibern8_exit_cnt=%d\n",
 		ktime_to_us(hba->ufs_stats.last_hibern8_exit_tstamp),
 		hba->ufs_stats.hibern8_exit_cnt);
-	dev_err(hba->dev, "last intr at %lld us, last intr status=0x%x\n",
-		ktime_to_us(hba->ufs_stats.last_intr_ts),
-		hba->ufs_stats.last_intr_status);
 	dev_err(hba->dev, "error handling flags=0x%x, req. abort count=%d\n",
 		hba->eh_flags, hba->req_abort_count);
 	dev_err(hba->dev, "hba->ufs_version=0x%x, Host capabilities=0x%x, caps=0x%x\n",
@@ -3714,8 +3712,7 @@ static struct ufs_dev_quirk ufs_qcom_dev_fixups[] = {
 	{ .wmanufacturerid = UFS_VENDOR_SAMSUNG,
 	  .model = UFS_ANY_MODEL,
 	  .quirk = UFS_DEVICE_QUIRK_PA_HIBER8TIME |
-			UFS_DEVICE_QUIRK_PA_TX_HSG1_SYNC_LENGTH |
-			UFS_DEVICE_QUIRK_DELAY_AFTER_LPM },
+			UFS_DEVICE_QUIRK_PA_TX_HSG1_SYNC_LENGTH },
 	{ .wmanufacturerid = UFS_VENDOR_SAMSUNG,
 	  .model = "KLUEG4RHHD-B0G1",
 	  .quirk = UFS_DEVICE_QUIRK_PA_TX_DEEMPHASIS_TUNING },
@@ -3746,9 +3743,6 @@ static struct ufs_dev_quirk ufs_qcom_dev_fixups[] = {
 	{ .wmanufacturerid = UFS_VENDOR_WDC,
 	  .model = UFS_ANY_MODEL,
 	  .quirk = UFS_DEVICE_QUIRK_HOST_PA_TACTIVATE },
-	{ .wmanufacturerid = UFS_VENDOR_TOSHIBA,
-	  .model = UFS_ANY_MODEL,
-	  .quirk = UFS_DEVICE_QUIRK_DELAY_AFTER_LPM },
 	{}
 };
 
@@ -3775,15 +3769,16 @@ static const struct ufshcd_res_info ufs_res_info[RES_MAX] = {
 
 static int ufs_qcom_mcq_config_resource(struct ufs_hba *hba)
 {
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct platform_device *pdev = to_platform_device(hba->dev);
 	struct ufshcd_res_info *res;
 	struct resource *res_mem, *res_mcq;
 	int i, ret;
 
-	memcpy(hba->res, ufs_res_info, sizeof(ufs_res_info));
+	memcpy(host->res, ufs_res_info, sizeof(ufs_res_info));
 
 	for (i = 0; i < RES_MAX; i++) {
-		res = &hba->res[i];
+		res = &host->res[i];
 		res->resource = platform_get_resource_byname(pdev,
 							     IORESOURCE_MEM,
 							     res->name);
@@ -3809,7 +3804,7 @@ static int ufs_qcom_mcq_config_resource(struct ufs_hba *hba)
 	}
 
 	/* MCQ resource provided in DT */
-	res = &hba->res[RES_MCQ];
+	res = &host->res[RES_MCQ];
 	/* Bail if MCQ resource is provided */
 	if (res->base)
 		goto out;
@@ -3851,12 +3846,13 @@ ioremap_err:
 
 static int ufs_qcom_op_runtime_config(struct ufs_hba *hba)
 {
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct ufshcd_res_info *mem_res, *sqdao_res;
 	struct ufshcd_mcq_opr_info_t *opr;
 	int i;
 
-	mem_res = &hba->res[RES_UFS];
-	sqdao_res = &hba->res[RES_MCQ_SQD];
+	mem_res = &host->res[RES_UFS];
+	sqdao_res = &host->res[RES_MCQ_SQD];
 
 	if (!mem_res->base || !sqdao_res->base)
 		return -EINVAL;
@@ -3880,7 +3876,8 @@ static int ufs_qcom_get_hba_mac(struct ufs_hba *hba)
 static int ufs_qcom_get_outstanding_cqs(struct ufs_hba *hba,
 					unsigned long *ocqs)
 {
-	struct ufshcd_res_info *mcq_vs_res = &hba->res[RES_MCQ_VS];
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
+	struct ufshcd_res_info *mcq_vs_res = &host->res[RES_MCQ_VS];
 
 	if (!mcq_vs_res->base)
 		return -EINVAL;
