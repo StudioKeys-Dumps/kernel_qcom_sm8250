@@ -1,5 +1,6 @@
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load(":kleaf-scripts/msm_kernel_extensions.bzl", "get_custom_dtbo_img_list", "get_dtb_list", "get_dtbo_list", "get_dtstree")
+load("//build/kernel/kleaf:constants.bzl", "COMMON_KCFLAGS")
 load("//build/kernel/kleaf:kernel.bzl", "kernel_build", "kernel_build_config")
 
 def define_qcom_dtb_setup():
@@ -26,7 +27,7 @@ def define_qcom_dtb_setup():
         name = "build.config.qcom.dtb",
         srcs = [
             ":dtb_build_config",
-            "//common:build.config.common",
+            "//common:build.config.constants",
         ],
     )
 
@@ -74,6 +75,7 @@ def define_qcom_dtbs(
             "//common:kernel_aarch64_sources",
         ],
         build_config = ":{}.build.config.qcom.dtb".format(stem),
+        kcflags = COMMON_KCFLAGS,
         dtstree = get_dtstree(target),
         outs = dtb_list + dtbo_list + ["vmlinux", "Module.symvers", "Image", "System.map", ".config"],
         base_kernel = ":{}_base_kernel".format(stem),

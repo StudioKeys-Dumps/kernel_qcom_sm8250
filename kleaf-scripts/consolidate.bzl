@@ -1,4 +1,4 @@
-load("//build/kernel/kleaf:constants.bzl", "aarch64_outs")
+load("//build/kernel/kleaf:constants.bzl", "COMMON_KCFLAGS", "aarch64_outs")
 load(
     "//build/kernel/kleaf:kernel.bzl",
     "gki_artifacts",
@@ -8,7 +8,7 @@ load(
     "kernel_modules_install",
     "kernel_unstripped_modules_archive",
 )
-load("//common:modules.bzl", "get_gki_modules_list", "get_kunit_modules_list")
+load("//common:bazel/modules.bzl", "get_gki_modules_list", "get_kunit_modules_list")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 
@@ -39,6 +39,7 @@ def define_consolidated_kernel(
             "certs/signing_key.x509",
         ],
         build_config = ":build.config.qcom.dtb",
+        kcflags = COMMON_KCFLAGS,
         defconfig = defconfig,
         pre_defconfig_fragments = pre_defconfig_fragments,
         # TODO: make this True to align with gki kernel
@@ -106,10 +107,10 @@ def define_consolidated_kernel(
     # All GKI modules
     native.filegroup(
         name = name + "_modules",
-        srcs = [
-            "{}/{}".format(name, module)
-            for module in (get_gki_modules_list("arm64") or [])
-        ],
+        srcs = get_gki_modules_list(
+            "arm64",
+            map_each = lambda module: "{}/{}".format(name, module),
+        ),
     )
 
     # The purpose of this target is to allow device kernel build to include reasonable

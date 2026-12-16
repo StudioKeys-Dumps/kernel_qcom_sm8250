@@ -11,7 +11,7 @@ load(
     "kernel_modules_install",
     "kernel_unstripped_modules_archive",
 )
-load("//common:modules.bzl", "get_gki_modules_list", "get_kunit_modules_list")
+load("//common:bazel/modules.bzl", "get_gki_modules_list", "get_kunit_modules_list")
 load(":kleaf-scripts/image_opts.bzl", "boot_image_opts")
 
 def define_qcom_le_setup(name, config_file):

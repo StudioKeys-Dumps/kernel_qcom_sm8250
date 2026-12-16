@@ -137,7 +137,8 @@ def _generate_ddk_target(
             kernel_build = ":{}_base_kernel".format(target_variant),
             config = ":{}_config".format(target_variant),
             visibility = ["//visibility:public"],
-            **module.extra_args
+            copts = ["-Wno-missing-prototypes"] + module.extra_args.get("copts", []),
+            **{k: v for k, v in module.extra_args.items() if k != "copts"}
         )
 
     for module in phony_configurations:

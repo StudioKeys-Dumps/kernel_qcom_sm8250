@@ -5,7 +5,7 @@ load("//build/kernel/kleaf:hermetic_tools.bzl", "hermetic_genrule")
 load(
     "//build/kernel/kleaf:kernel.bzl",
     "ddk_headers",
-    "dtbo",
+    "dtbo_image",
     "kernel_build_config",
     "kernel_images",
     "merged_kernel_uapi_headers",
@@ -23,7 +23,7 @@ load(":kleaf-scripts/techpack_uapi_headers.bzl", "define_techpack_uapi_headers")
 load(":soc_repo_path.bzl", "SOC_MODULES_REPO_PATH")
 load(":qcom_libraries.bzl", "library_registry")
 load(":qcom_modules.bzl", "registry")
-load("//common:modules.bzl", "get_gki_modules_list")
+load("//common:bazel/modules.bzl", "get_gki_modules_list")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 
@@ -196,11 +196,10 @@ def define_single_android_build(
         kernel_modules_install = ":{}_modules_install".format(stem),
         kernel_build = "{}_dtb_build".format(stem) if build_boot_images else None,
         base_kernel_images = "{}_images".format(base_kernel),
-        dtbo_srcs = [":{}_dtb_build/{}".format(stem, dtbo) for dtbo in dtbo_list] if dtbo_list and build_boot_images else None,
         build_vendor_boot = build_boot_images,
         build_vendor_kernel_boot = False,
         build_initramfs = True,
-        build_dtbo = build_boot_images,
+        build_dtbo = False,
         build_vendor_dlkm = True,
         dedup_dlkm_modules = True,  # removes system_dlkm modules from vendor_dlkm
         modules_list = "modules-lists/modules.list.msm.{}".format(module_lists_name),
@@ -219,7 +218,7 @@ def define_single_android_build(
         name = "{}_avb_sign_boot_image".format(stem),
         artifacts = "{}_gki_artifacts".format(base_kernel),
         avbtool = "//prebuilts/kernel-build-tools:avbtool",
-        key = "//tools/mkbootimg:gki/testdata/testkey_rsa4096.pem",
+        key = ":kleaf-scripts/testkey_rsa4096.pem",
         props = [
             "com.android.build.boot.os_version:13",
             "com.android.build.boot.security_patch:2023-05-05",
@@ -321,13 +320,18 @@ def define_single_android_build(
         """,
     )
 
+    if build_boot_images:
+        dtbo_image(
+            name = "{}_images_dtbo".format(stem),
+            srcs = [":{}_dtb_build/{}".format(stem, dtbo) for dtbo in dtbo_list] if dtbo_list else None,
+        )
+
     for dtbo_img in custom_dtbo_img_list:
-        dtbo(
+        dtbo_image(
             name = "{}_{}_dtbo_image".format(stem, dtbo_img["name"]),
             srcs = [":{}_dtb_build/{}".format(stem, dtbo) for dtbo in dtbo_img["src"]] if dtbo_img["src"] else None,
             out = "{}/{}_dtbo.img".format(stem, dtbo_img["name"]),
             config_file = dtbo_img["config_file"],
-            kernel_build = "{}_dtb_build".format(stem),
             tool = "mkdtboimg",
         )
 
@@ -367,7 +371,7 @@ def define_single_android_build(
         "{}_dtb_build_config".format(stem),
         "{}_tar_kernel_headers".format(stem),
         "{}_system_dlkm_blocklist".format(stem),
-    ] + gki_system_dlkm_images + [
+    ] + gki_system_dlkm_images + ([":{}_images_dtbo".format(stem)] if build_boot_images else []) + [
         ":{}_{}_dtbo_image".format(stem, dtbo_img["name"])
         for dtbo_img in custom_dtbo_img_list
     ]
@@ -380,11 +384,12 @@ def define_single_android_build(
     # ":msm_kernel_build" is a label_flag and has no per module targets to
     # exclude, so refer to the kernel build it points at.
     gki_kernel_build = "//common:kernel_aarch64" if base_kernel == ":msm_kernel_build" else base_kernel
-    gki_module_excludes = [
-        "{}/{}".format(gki_kernel_build, gki_module)
-        for gki_module in get_gki_modules_list("arm64")
-        if gki_module.split("/")[-1] in msm_module_kos
-    ]
+    gki_module_excludes = get_gki_modules_list(
+        "arm64",
+        map_each = lambda gki_module: (
+            "{}/{}".format(gki_kernel_build, gki_module) if gki_module.split("/")[-1] in msm_module_kos else None
+        ),
+    )
 
     vendor_dlkm_module_unprotected_list = get_unprotected_vendor_modules_list(stem)
     vendor_unprotected_dlkm = " ".join(vendor_dlkm_module_unprotected_list)

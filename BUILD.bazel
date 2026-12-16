@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load(":kleaf-scripts/msm_kernel_extensions.bzl", "define_top_level_rules")
 load("//build/kernel/kleaf:hermetic_tools.bzl", "hermetic_genrule")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_headers", "ddk_uapi_headers")
@@ -122,7 +124,7 @@ hermetic_genrule(
 
 filegroup(
     name = "soc_repo_sources",
-    srcs = glob(["**"]),
+    srcs = glob(["**"], allow_empty = True),
     visibility = ["//visibility:public"],
 )
 
@@ -130,7 +132,7 @@ filegroup(
     name = "dt_bindings_headers",
     srcs = glob([
         "include/dt-bindings/**/*.h",
-    ]),
+    ], allow_empty = True),
     visibility = ["//visibility:public"],
 )
 
@@ -190,7 +192,7 @@ ddk_headers(
 
 ddk_uapi_headers(
     name = "msm_uapi_headers",
-    srcs = glob(["include/uapi/**/*.h"]),
+    srcs = glob(["include/uapi/**/*.h"], allow_empty = True),
     out = "msm_uapi_headers.tar.gz",
     kernel_build = ":msm_kernel_build",
     visibility = ["//visibility:public"],
@@ -203,7 +205,7 @@ ddk_uapi_headers_cc_library(
 
 hermetic_genrule(
     name = "kconfig.msm.generated",
-    srcs = glob(["**/Kconfig*"]),
+    srcs = glob(["**/Kconfig*"], allow_empty = True),
     outs = ["Kconfig.ext"],
     cmd = "KCONFIG_EXT_PREFIX={}/ $(location flatten_kconfig.sh) $(location Kconfig.msm) >$@".format(package_name()),
     tools = ["flatten_kconfig.sh"],
