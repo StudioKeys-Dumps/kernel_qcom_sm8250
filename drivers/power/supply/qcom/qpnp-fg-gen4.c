@@ -3802,7 +3802,7 @@ static struct fg_irq_info fg_irqs[FG_GEN4_IRQ_MAX] = {
 	},
 };
 
-static enum alarmtimer_restart fg_esr_fast_cal_timer(struct alarm *alarm,
+static void fg_esr_fast_cal_timer(struct alarm *alarm,
 							ktime_t time)
 {
 	struct fg_gen4_chip *chip = container_of(alarm, struct fg_gen4_chip,
@@ -3820,8 +3820,6 @@ static enum alarmtimer_restart fg_esr_fast_cal_timer(struct alarm *alarm,
 		chip->esr_fast_cal_timer_expired = true;
 		schedule_work(&chip->esr_calib_work);
 	}
-
-	return ALARMTIMER_NORESTART;
 }
 
 static void esr_calib_work(struct work_struct *work)
@@ -3935,14 +3933,14 @@ out:
 	vote(fg->awake_votable, ESR_CALIB, false, 0);
 }
 
-static enum alarmtimer_restart fg_soc_scale_timer(struct alarm *alarm,
+static void fg_soc_scale_timer(struct alarm *alarm,
 							ktime_t time)
 {
 	struct fg_gen4_chip *chip = container_of(alarm, struct fg_gen4_chip,
 							soc_scale_alarm_timer);
 
 	schedule_work(&chip->soc_scale_work);
-	return ALARMTIMER_NORESTART;
+	return;
 }
 
 static void soc_scale_work(struct work_struct *work)
@@ -6267,7 +6265,7 @@ static int fg_gen4_probe(struct platform_device *pdev)
 
 	/* Register the power supply */
 	fg_psy_cfg.drv_data = fg;
-	fg_psy_cfg.of_node = fg->dev->of_node;
+	fg_psy_cfg.fwnode = dev_fwnode(fg->dev);
 	fg->fg_psy = devm_power_supply_register(fg->dev, &fg_psy_desc,
 			&fg_psy_cfg);
 	if (IS_ERR(fg->fg_psy)) {

@@ -1472,7 +1472,7 @@ static int smb1390_init_charge_pump_psy(struct smb1390 *chip)
 	struct power_supply_config charge_pump_cfg = {};
 
 	charge_pump_cfg.drv_data = chip;
-	charge_pump_cfg.of_node = chip->dev->of_node;
+	charge_pump_cfg.fwnode = dev_fwnode(chip->dev);
 
 	chip->cp_master_psy = devm_power_supply_register(chip->dev,
 							&charge_pump_psy_desc,
@@ -1875,7 +1875,7 @@ static int smb1390_init_cps_psy(struct smb1390 *chip)
 	struct power_supply_config cps_cfg = {};
 
 	cps_cfg.drv_data = chip;
-	cps_cfg.of_node = chip->dev->of_node;
+	cps_cfg.fwnode = dev_fwnode(chip->dev);
 	chip->cps_psy = devm_power_supply_register(chip->dev,
 						  &cps_psy_desc,
 						  &cps_cfg);

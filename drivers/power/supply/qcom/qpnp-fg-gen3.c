@@ -2001,7 +2001,7 @@ out:
 	pm_relax(fg->dev);
 }
 
-static enum alarmtimer_restart fg_esr_filter_alarm_cb(struct alarm *alarm,
+static void fg_esr_filter_alarm_cb(struct alarm *alarm,
 							ktime_t now)
 {
 	struct fg_dev *fg = container_of(alarm,
@@ -2015,8 +2015,6 @@ static enum alarmtimer_restart fg_esr_filter_alarm_cb(struct alarm *alarm,
 	 */
 	pm_stay_awake(fg->dev);
 	schedule_work(&fg->esr_filter_work);
-
-	return ALARMTIMER_NORESTART;
 }
 
 static int fg_esr_fcc_config(struct fg_dev *fg)
@@ -2407,19 +2405,17 @@ done:
 	fg_relax(fg, FG_SW_ESR_WAKE);
 }
 
-static enum alarmtimer_restart
+static void
 	fg_esr_sw_timer(struct alarm *alarm, ktime_t now)
 {
 	struct fg_dev *fg = container_of(alarm,
 			struct fg_dev, esr_sw_timer);
 
 	if (!fg->usb_present)
-		return ALARMTIMER_NORESTART;
+		return;
 
 	fg_stay_awake(fg, FG_SW_ESR_WAKE);
 	schedule_work(&fg->esr_sw_work);
-
-	return ALARMTIMER_NORESTART;
 }
 
 static int fg_config_esr_sw(struct fg_dev *fg)

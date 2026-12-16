@@ -2137,7 +2137,7 @@ static void pen_check_worker(struct work_struct *work)
 	pen_charge_en = enable;
 }
 
-static enum alarmtimer_restart reverse_chg_alarm_cb(struct alarm *alarm,
+static void reverse_chg_alarm_cb(struct alarm *alarm,
 						    ktime_t now)
 {
 	struct nuvolta_1665_chg *chip =
@@ -2148,11 +2148,9 @@ static enum alarmtimer_restart reverse_chg_alarm_cb(struct alarm *alarm,
 	/* Atomic context, cannot use voter */
 	pm_stay_awake(chip->dev);
 	schedule_delayed_work(&chip->reverse_chg_state_work, 0);
-
-	return ALARMTIMER_NORESTART;
 }
 
-static enum alarmtimer_restart reverse_dping_alarm_cb(struct alarm *alarm,
+static void reverse_dping_alarm_cb(struct alarm *alarm,
 						      ktime_t now)
 {
 	struct nuvolta_1665_chg *chip = container_of(
@@ -2163,8 +2161,6 @@ static enum alarmtimer_restart reverse_dping_alarm_cb(struct alarm *alarm,
 	/* Atomic context, cannot use voter */
 	pm_stay_awake(chip->dev);
 	schedule_delayed_work(&chip->reverse_dping_state_work, 0);
-
-	return ALARMTIMER_NORESTART;
 }
 
 static int nuvolta_1665_reverse_enable_fod(struct nuvolta_1665_chg *chip,
@@ -5142,7 +5138,7 @@ static int nuvolta_1665_probe(struct i2c_client *client)
 		goto error_sysfs;
 	}
 	nuvo_cfg.drv_data = chip;
-	nuvo_cfg.of_node = chip->dev->of_node;
+	nuvo_cfg.fwnode = dev_fwnode(chip->dev);
 	nuvo_cfg.attr_grp = nu1665_psy_groups;
 	chip->nuvo_psy =
 		devm_power_supply_register(chip->dev, &nuvo_psy_desc, &nuvo_cfg);
