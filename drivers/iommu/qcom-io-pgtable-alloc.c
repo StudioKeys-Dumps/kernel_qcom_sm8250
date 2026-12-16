@@ -12,6 +12,19 @@
 #include <soc/qcom/secure_buffer.h>
 #include "drivers/iommu/iommu-pages.h"
 
+static inline struct page *__iommu_alloc_pages(gfp_t gfp, int order)
+{
+	void *virt = iommu_alloc_pages_sz(gfp, PAGE_SIZE << order);
+
+	return virt ? virt_to_page(virt) : NULL;
+}
+
+static inline void __iommu_free_pages(struct page *page, int order)
+{
+	if (page)
+		iommu_free_pages(page_address(page));
+}
+
 struct io_pgtable_pool {
 	u32 vmid;
 	struct kref ref;

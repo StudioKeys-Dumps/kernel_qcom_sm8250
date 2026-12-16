@@ -117,6 +117,13 @@ int qcom_iommu_sid_switch(struct device *dev, enum sid_switch_direction dir);
 
 int qcom_skip_tlb_management(struct device *dev, bool skip);
 
+static inline void qcom_iommu_set_fault_handler(struct iommu_domain *domain,
+						iommu_fault_handler_t handler,
+						void *token)
+{
+	iommu_set_fault_handler(domain, handler, token);
+}
+
 extern int qcom_iommu_get_fault_ids(struct iommu_domain *domain,
 				struct qcom_iommu_fault_ids *f_ids);
 extern int qcom_iommu_get_msi_size(struct device *dev, u32 *msi_size);

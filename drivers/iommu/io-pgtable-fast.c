@@ -21,6 +21,19 @@
 #include <linux/qcom-io-pgtable.h>
 #include "drivers/iommu/iommu-pages.h"
 
+static inline struct page *__iommu_alloc_pages(gfp_t gfp, int order)
+{
+	void *virt = iommu_alloc_pages_sz(gfp, PAGE_SIZE << order);
+
+	return virt ? virt_to_page(virt) : NULL;
+}
+
+static inline void __iommu_free_pages(struct page *page, int order)
+{
+	if (page)
+		iommu_free_pages(page_address(page));
+}
+
 #define AV8L_FAST_MAX_ADDR_BITS		48
 
 /* Page table bits */
