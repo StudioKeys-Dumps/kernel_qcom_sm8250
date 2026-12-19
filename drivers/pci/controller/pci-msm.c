@@ -10738,6 +10738,13 @@ int msm_pcie_set_link_bandwidth(struct pci_dev *pci_dev, u16 target_link_speed,
 	if (ret)
 		return ret;
 
+	mutex_lock(&pcie_dev->setup_lock);
+
+	if (pcie_dev->link_status != MSM_PCIE_LINK_ENABLED) {
+		ret = -EIO;
+		goto out;
+	}
+
 	msm_pcie_config_l0s_disable_all(pcie_dev, root_pci_dev->bus);
 
 	/* in case link is already in L0s bring link back to L0 */
@@ -10767,6 +10774,7 @@ int msm_pcie_set_link_bandwidth(struct pci_dev *pci_dev, u16 target_link_speed,
 	PCIE_DBG(pcie_dev, "PCIe: RC%d: successfully switched link bandwidth\n",
 		pcie_dev->rc_idx);
 out:
+	mutex_unlock(&pcie_dev->setup_lock);
 	msm_pcie_config_l0s_enable_all(pcie_dev);
 	msm_pcie_allow_l1(root_pci_dev);
 
