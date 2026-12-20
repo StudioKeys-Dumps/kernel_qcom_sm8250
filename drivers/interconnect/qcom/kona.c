@@ -2308,8 +2308,8 @@ static struct qcom_icc_bcm bcm_sn11 = {
 static struct qcom_icc_bcm bcm_sn12 = {
 	.name = "SN12",
 	.voter_idx = 0,
-	.num_nodes = 1,
-	.nodes = { &qns_pcie_modem_mem_noc },
+	.num_nodes = 2,
+	.nodes = { &qns_pcie_modem_mem_noc, &qns_pcie_mem_noc },
 };
 
 static struct qcom_icc_bcm *aggre1_noc_bcms[] = {
