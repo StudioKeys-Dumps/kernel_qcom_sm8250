@@ -11919,6 +11919,16 @@ static int msm_pcie_drv_suspend(struct msm_pcie_dev_t *pcie_dev,
 	}
 
 	mutex_lock(&pcie_dev->recovery_lock);
+	mutex_lock(&pcie_dev->setup_lock);
+
+	if (pcie_dev->link_status != MSM_PCIE_LINK_ENABLED) {
+		PCIE_ERR(pcie_dev,
+			"PCIe: RC%d: DRV: client requests to DRV suspend while link is not enabled: %d\n",
+			pcie_dev->rc_idx, pcie_dev->link_status);
+		mutex_unlock(&pcie_dev->setup_lock);
+		mutex_unlock(&pcie_dev->recovery_lock);
+		return -EINVAL;
+	}
 
 	/* disable global irq - no more linkdown/aer detection */
 	if (!pcie_dev->pcie_sm)
@@ -11946,7 +11956,6 @@ static int msm_pcie_drv_suspend(struct msm_pcie_dev_t *pcie_dev,
 	pcie_dev->cfg_access = false;
 	spin_unlock_irqrestore(&pcie_dev->cfg_lock, cfg_irqsave_flags);
 	spin_unlock_irqrestore(&pcie_dev->irq_lock, irqsave_flags);
-	mutex_lock(&pcie_dev->setup_lock);
 	mutex_lock(&pcie_dev->aspm_lock);
 	pcie_dev->link_status = MSM_PCIE_LINK_DRV;
 	mutex_unlock(&pcie_dev->aspm_lock);
@@ -12000,6 +12009,7 @@ static int msm_pcie_drv_suspend(struct msm_pcie_dev_t *pcie_dev,
 out:
 	if (!pcie_dev->pcie_sm)
 		enable_irq(pcie_dev->irq[MSM_PCIE_INT_GLOBAL_INT].num);
+	mutex_unlock(&pcie_dev->setup_lock);
 	mutex_unlock(&pcie_dev->recovery_lock);
 	return ret;
 }
