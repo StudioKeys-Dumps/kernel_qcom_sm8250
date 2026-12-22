@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config MI_THERMAL_INTERFACE
+	tristate "xiaomi thermal control interface"
+	depends on THERMAL
+	default n
+	help
+	  This is xiaomi thermal control interface.
+
+config MI_THERMAL_MULTI_CHARGE
+	bool "enable multi charge themral interface"
+	depends on MI_THERMAL_INTERFACE
+	help
+	  Enable multi charge function in kernel, add two sysfs nodes in
+	  thermal_message.
+
+config HAVE_CHARGE_TEMP
+	bool "enable have charge temp node in thermal interface"
+	depends on MI_THERMAL_INTERFACE
+	help
+	  Enable display charge temp node in kernel, add one node in thermal_message

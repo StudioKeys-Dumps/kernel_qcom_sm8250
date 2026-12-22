@@ -19,9 +19,7 @@
 #include <linux/kernfs.h>
 #include <linux/workqueue.h>
 #include <linux/power_supply.h>
-#include "../base/base.h"
-
-#include "thermal_core.h"
+#include "drivers/base/base.h"
 
 #if defined(CONFIG_DRM_PANEL)
 static struct drm_panel *prim_panel;
@@ -30,7 +28,7 @@ static struct drm_panel *prim_panel;
 #define BOARD__BUFFER_SIZE 128
 struct mi_thermal_device  {
 	struct device *dev;
-	struct class *class;
+	const struct class *class;
 	struct attribute_group attrs;
 };
 
@@ -215,7 +213,7 @@ static int cpu_thermal_init(void)
 	return ret;
 }
 
-static void destory_thermal_cpu(){
+static void destory_thermal_cpu(void){
 	struct cpufreq_device *priv, *tmp;
 	list_for_each_entry_safe(priv, tmp, &cpufreq_dev_list, node) {
 		freq_qos_remove_request(priv->qos_req);
@@ -873,7 +871,7 @@ static int thermal_check_panel(struct device_node *np)
 
 	for (i = 0; i < count; i++) {
 		node = of_parse_phandle(np, "panel", i);
-		printk(KERN_ERR "%s: try to add of node panel: %s\n",__func__ ,node);
+		printk(KERN_ERR "%s: try to add of node panel: %pOF\n",__func__ ,node);
 		panel = of_drm_find_panel(node);
 		of_node_put(node);
 		if (!IS_ERR(panel)) {
@@ -886,7 +884,7 @@ static int thermal_check_panel(struct device_node *np)
 	if (PTR_ERR(prim_panel) == -EPROBE_DEFER) {
 		pr_err("%s ERROR: Cannot fine prim_panel of node!", __func__);
 	}
-	printk(KERN_ERR "%s: count of panel in node PTR_ERR_prim_panel  is: %d\n",__func__ , PTR_ERR(prim_panel));
+	printk(KERN_ERR "%s: count of panel in node PTR_ERR_prim_panel  is: %ld\n",__func__ , PTR_ERR(prim_panel));
 #if IS_ENABLED(CONFIG_HAVE_MULTI_SCREEN)
 find_sec_panel:
 	count = of_count_phandle_with_args(np, "panel1", NULL);
@@ -913,17 +911,17 @@ out:
 	return 0;
 }
 
-static void create_thermal_message_node()
+static void create_thermal_message_node(void)
 {
 	int ret = 0;
 	struct kernfs_node *sysfs_sd = NULL;
 	struct kernfs_node *thermal_sd = NULL;
 	struct kernfs_node *class_sd = NULL;
-	struct class *cls = NULL;
+	const struct class *cls = NULL;
 	struct subsys_private *cp = NULL;
 	struct kobject *kobj_tmp = NULL;
 
-	sysfs_sd = kernel_kobj->sd->parent;
+	sysfs_sd = rcu_dereference_raw(kernel_kobj->sd->__parent);
 	if (!sysfs_sd) {
 		printk(KERN_ERR "%s: sysfs_sd is NULL\n", __func__);
 	} else {
@@ -977,7 +975,7 @@ static void screen_state_check(struct work_struct *work)
 	struct device_node *node;
 	void *pvt_data = NULL;
 	int error = 0;
-	static retry_count = 10;
+	static int retry_count = 10;
 
 	node = of_find_node_by_name(NULL, "thermal-screen");
 	if (!node) {
