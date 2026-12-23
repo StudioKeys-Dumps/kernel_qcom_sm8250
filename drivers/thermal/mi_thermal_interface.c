@@ -1047,6 +1047,7 @@ static int __init mi_thermal_interface_init(void)
 		pr_err("usb online notifier registration error. return: %d\n",
 			result);
 	}
+	schedule_work(&usb_state.usb_state_work);
 #endif
 
 	return 0;
