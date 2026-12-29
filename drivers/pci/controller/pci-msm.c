@@ -6692,6 +6692,19 @@ static void msm_pcie_set_root_port_class(struct msm_pcie_dev_t *dev)
 	msm_pcie_write_mask(dev->dm_core + PCIE_GEN3_MISC_CONTROL, BIT(0), 0);
 }
 
+static void msm_pcie_clear_l0s_cap(struct msm_pcie_dev_t *dev)
+{
+	if (dev->l0s_supported)
+		return;
+
+	msm_pcie_write_mask(dev->dm_core + PCIE_GEN3_MISC_CONTROL, 0, BIT(0));
+
+	msm_pcie_write_mask(dev->dm_core + PCIE20_CAP + PCI_EXP_LNKCAP,
+			PCI_EXP_LNKCAP_ASPM_L0S, 0);
+
+	msm_pcie_write_mask(dev->dm_core + PCIE_GEN3_MISC_CONTROL, BIT(0), 0);
+}
+
 static void msm_pcie_disable_dbi_mirroring(struct msm_pcie_dev_t *dev)
 {
 	struct resource *dbi_res = dev->res[MSM_PCIE_RES_DM_CORE].resource;
@@ -6834,6 +6847,7 @@ static int msm_pcie_enable_link(struct msm_pcie_dev_t *dev)
 	}
 
 	msm_pcie_set_root_port_class(dev);
+	msm_pcie_clear_l0s_cap(dev);
 
 	/* Disable override for fal10_veto logic to de-assert Qactive signal */
 	msm_pcie_write_mask(dev->parf + PCIE20_PARF_CFG_BITS_3, BIT(0), 0);
