@@ -4730,14 +4730,10 @@ struct usbpd *usbpd_create(struct device *parent,
 	if (ret)
 		goto free_pd;
 
-	ret = device_add(&pd->dev);
-	if (ret)
-		goto free_pd;
-
 	pd->wq = alloc_ordered_workqueue("usbpd_wq", WQ_FREEZABLE | WQ_HIGHPRI);
 	if (!pd->wq) {
 		ret = -ENOMEM;
-		goto del_pd;
+		goto free_pd;
 	}
 	INIT_WORK(&pd->sm_work, usbpd_sm);
 	INIT_WORK(&pd->psy_chg_work, psy_changed_notifier_work);
@@ -4887,16 +4883,21 @@ struct usbpd *usbpd_create(struct device *parent,
 	/* force read initial power_supply values */
 	psy_changed(&pd->psy_nb, PSY_EVENT_PROP_CHANGED, pd->usb_psy);
 
+	/* Publish the class device only after all fields are ready for clients. */
+	ret = device_add(&pd->dev);
+	if (ret)
+		goto unreg_notifier;
+
 	return pd;
 
+unreg_notifier:
+	power_supply_unreg_notifier(&pd->psy_nb);
 del_inst:
 	list_del(&pd->instance);
 put_psy:
 	power_supply_put(pd->usb_psy);
 destroy_wq:
 	destroy_workqueue(pd->wq);
-del_pd:
-	device_del(&pd->dev);
 free_pd:
 	num_pd_instances--;
 	put_device(&pd->dev);
