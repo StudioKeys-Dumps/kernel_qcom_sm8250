@@ -20,6 +20,7 @@
 #include <linux/regulator/machine.h>
 #include <linux/iio/consumer.h>
 #include <linux/pmic-voter.h>
+#include <linux/thermal.h>
 #include <linux/usb/typec.h>
 #include "smb5-reg.h"
 #include "smb5-lib.h"
@@ -1465,6 +1466,56 @@ static int smb5_init_batt_psy(struct smb5 *chip)
 	}
 
 	return rc;
+}
+
+static int smb5_get_max_charge_cntl_limit(struct thermal_cooling_device *tcd,
+					  unsigned long *state)
+{
+	struct smb_charger *chg = tcd->devdata;
+
+	*state = chg->thermal_levels;
+
+	return 0;
+}
+
+static int smb5_get_cur_charge_cntl_limit(struct thermal_cooling_device *tcd,
+					  unsigned long *state)
+{
+	struct smb_charger *chg = tcd->devdata;
+
+	*state = chg->system_temp_level;
+
+	return 0;
+}
+
+static int smb5_set_cur_charge_cntl_limit(struct thermal_cooling_device *tcd,
+					  unsigned long state)
+{
+	struct smb_charger *chg = tcd->devdata;
+	union power_supply_propval val = { .intval = state };
+
+	return smblib_set_prop_system_temp_level(chg, &val);
+}
+
+static const struct thermal_cooling_device_ops smb5_battery_tcd_ops = {
+	.get_max_state = smb5_get_max_charge_cntl_limit,
+	.get_cur_state = smb5_get_cur_charge_cntl_limit,
+	.set_cur_state = smb5_set_cur_charge_cntl_limit,
+};
+
+static int smb5_register_thermal_cooling_device(struct smb5 *chip)
+{
+	struct smb_charger *chg = &chip->chg;
+	struct thermal_cooling_device *tcd;
+
+	if (!chg->thermal_levels)
+		return 0;
+
+	tcd = devm_thermal_of_cooling_device_register(chg->dev, chg->dev->of_node,
+						      chg->batt_psy->desc->name,
+						      chg, &smb5_battery_tcd_ops);
+
+	return PTR_ERR_OR_ZERO(tcd);
 }
 
 /******************************
@@ -3230,6 +3281,12 @@ static int smb5_probe(struct platform_device *pdev)
 	rc = smb5_init_batt_psy(chip);
 	if (rc < 0) {
 		pr_err("Couldn't initialize batt psy rc=%d\n", rc);
+		goto cleanup;
+	}
+
+	rc = smb5_register_thermal_cooling_device(chip);
+	if (rc < 0) {
+		pr_err("Couldn't register thermal cooling device rc=%d\n", rc);
 		goto cleanup;
 	}
 
