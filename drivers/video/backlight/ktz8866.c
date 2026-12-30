@@ -118,10 +118,10 @@ static void ktz8866_init(struct ktz8866 *ktz)
 	unsigned int val = 0;
 
 	if (!of_property_read_u32(ktz->client->dev.of_node, "current-num-sinks", &val))
-		ktz8866_write(ktz, BL_EN, BIT(val) - 1);
+		ktz8866_update_bits(ktz, BL_EN, BIT(6) - 1, BIT(val) - 1);
 	else
 		/* Enable all 6 current sinks if the number of current sinks isn't specified. */
-		ktz8866_write(ktz, BL_EN, BIT(6) - 1);
+		ktz8866_update_bits(ktz, BL_EN, BIT(6) - 1, BIT(6) - 1);
 
 	if (!of_property_read_u32(ktz->client->dev.of_node, "kinetic,current-ramp-delay-ms", &val)) {
 		if (val <= 128)
@@ -149,6 +149,7 @@ static int ktz8866_probe(struct i2c_client *client)
 	struct backlight_device *backlight_dev;
 	struct backlight_properties props;
 	struct ktz8866 *ktz;
+	unsigned int en = 0;
 	int ret = 0;
 	u32 val;
 
@@ -187,10 +188,14 @@ static int ktz8866_probe(struct i2c_client *client)
 		return dev_err_probe(&client->dev, PTR_ERR(backlight_dev),
 				"failed to register backlight device\n");
 
+	regmap_read(ktz->regmap, BL_EN, &en);
+	ktz->led_on = en & BL_EN_BIT;
+
 	ktz8866_init(ktz);
 
 	i2c_set_clientdata(client, backlight_dev);
-	backlight_update_status(backlight_dev);
+	if (!ktz->led_on)
+		backlight_update_status(backlight_dev);
 
 	return 0;
 }
